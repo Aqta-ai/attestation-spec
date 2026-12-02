@@ -25,7 +25,7 @@ import type { ChainResult } from './chain.js';
 import { checkRecordOfKind, recordLeaf } from './complete.js';
 import { verifyConsistencyProof, verifyInclusionProof, verifySignedTreeHead } from './transparency.js';
 
-const { RFC3339_OFFSET, B64URL_STRICT } = _internal;
+const { RFC3339_OFFSET, isCanonicalB64url } = _internal;
 const {
   cmpInstant, instant, isObject, has, firstUnknown, canonicalBytes, withoutSignature, signatureReason, isKey, Fail,
   DECIMAL_POSITIVE, HEX64,
@@ -92,7 +92,7 @@ export function checkWitnessRecord(w: unknown): string | null {
   if (s.tree_size.length > 16 || BigInt(s.tree_size) > MAX_SAFE) return 'tree_size is too large';
   if (!HEX64.test(s.root_hash)) return 'root_hash must be 64 lowercase hex characters';
   if (!HEAD_TS.test(s.head_timestamp)) return 'head_timestamp must be YYYY-MM-DDTHH:MM:SSZ';
-  if (!B64URL_STRICT.test(s.head_signature)) return 'head_signature must be base64url';
+  if (!isCanonicalB64url(s.head_signature)) return 'head_signature must be base64url';
   if (!RFC3339_OFFSET.test(s.witnessed_at)) return 'witnessed_at must be an RFC 3339 datetime with an explicit offset';
   if (!isKey(s.public_key)) return 'public_key must be a base64url Ed25519 key';
   return signatureReason(withoutSignature(w), w.signature, w.public_key);

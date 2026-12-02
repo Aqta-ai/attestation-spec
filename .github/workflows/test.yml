@@ -203,6 +203,14 @@ jobs:
         # not covered by the receipt vector jobs above.
         run: node scripts/transparency-interop-sweep.mjs
 
+      - name: Canonical base64url cross-implementation sweep
+        # Every vector of every profile, plus one probe per non-zero pattern of
+        # the unused bits in the final character of every signed field and
+        # every relying-party key input. Both verifiers must agree on verdict
+        # and reason, and no non-canonical spelling may verify. Added 2 Dec 2026
+        # after both accepted up to 16 spellings of one signature.
+        run: node scripts/b64url-interop-sweep.mjs
+
       - name: Transparency proof differential fuzz (size and cursor boundaries)
         # Mints valid proofs across 2^31, 2^32 and 2^53 and mutates them, then
         # requires both proof verifiers to agree. Added after two reported

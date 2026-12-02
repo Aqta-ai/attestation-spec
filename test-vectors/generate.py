@@ -97,6 +97,16 @@ def _sign_raw(payload: dict) -> dict:
     return {**payload, "signature": _ref._b64url_encode(signature)}
 
 
+_B64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+
+def _flip_final(value: str) -> str:
+    """Set the lowest unused bit of the final character: same bytes, new spelling."""
+    i = _B64URL_ALPHABET.index(value[-1])
+    assert len(value) % 4 in (2, 3) and i & 1 == 0, value
+    return value[:-1] + _B64URL_ALPHABET[i | 1]
+
+
 def _base_payload(**overrides) -> dict:
     """The twelve-field payload a valid receipt carries, before signing."""
     payload = {
@@ -342,6 +352,26 @@ def main() -> None:
     _write(
         "invalid/023-policy-lone-surrogate.json",
         {**base, "policy_applied": ["\ud800", "budget_guard"]},
+    )
+
+    # 024 and 025, added 2 December 2026. The final character of an 86-character
+    # signature carries four unused bits, and of a 43-character key two; a
+    # decoder ignores them, so a genuine signature had up to 16 accepted
+    # spellings. Canonical base64url requires those bits to be zero. 024 sets
+    # one of them on a genuine signature (outside what is signed, so anyone can
+    # do it). 025 signs over a key spelled with one of them set, so only the
+    # spelling rule refuses it: under a pinned key it is also a key mismatch,
+    # and with the embedded key it is a decode error.
+    _write(
+        "invalid/024-signature-non-canonical-final-char.json",
+        {**base, "signature": _flip_final(base["signature"])},
+    )
+    odd_key = {**_base_payload(), "public_key": _flip_final(ISSUER.public_key_b64)}
+    odd_sig = ISSUER.private_key.sign(json.dumps(
+        odd_key, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    _write(
+        "invalid/025-public-key-non-canonical-final-char.json",
+        {**odd_key, "signature": _ref._b64url_encode(odd_sig)},
     )
 
     print()

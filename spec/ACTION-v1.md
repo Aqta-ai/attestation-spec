@@ -161,7 +161,7 @@ A verifier performing ACTION-v1 verification MUST:
    `https://api.aqta.ai/v1/attestation/public-key`. ACTION-v1 records are
    signed with the same issuer key family as ATTESTATION-v1 receipts.
 3. Confirm the record's `public_key` matches the pinned key byte for byte.
-4. Decode `signature` from base64url to 64 bytes.
+4. Decode `signature` from strict base64url (ATTESTATION-v1 §6, canonical final character) to 64 bytes.
 5. Compute the canonical payload bytes (§6).
 6. Verify the Ed25519 signature with a constant-time routine.
 7. Reject on any failure.

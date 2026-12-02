@@ -181,6 +181,29 @@ def main():
     }, "a public head whose timestamp ends in a lone low surrogate, signed over U+FFFD in its "
        "place. Refused for the same reason")
 
+    # Non-canonical base64url (2 Dec 2026). The final character of an
+    # 86-character signature carries four unused bits and of a 43-character key
+    # two; a decoder ignores them, so the live head's genuine signature had 16
+    # accepted spellings. Each vector below sets one unused bit on the real
+    # public head of 1 September 2026: the same bytes, a second spelling.
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+    def flip_final(value):
+        i = alphabet.index(value[-1])
+        assert len(value) % 4 in (2, 3) and i & 1 == 0, value
+        return value[:-1] + alphabet[i | 1]
+
+    live = json.loads((OUT / "valid" / "sth-public-live.json").read_text())
+    live.pop("_note")
+    write("invalid", "sth-public-signature-non-canonical.json",
+          {**live, "signature": flip_final(live["signature"])},
+          "the live public head with an unused bit of its signature's final character set. The decoded "
+          "bytes are the genuine signature; the spelling is not canonical base64url, so it is refused")
+    write("invalid", "sth-public-pinned-key-non-canonical.json",
+          {**live, "_trusted_public_key": flip_final(live["_trusted_public_key"])},
+          "the live public head checked against the issuer key pinned in a non-canonical spelling "
+          "(an unused bit of the final character set). Refused as a spelling, not accepted as the same key")
+
     print(f"\nwrote vectors to {OUT}")
 
 

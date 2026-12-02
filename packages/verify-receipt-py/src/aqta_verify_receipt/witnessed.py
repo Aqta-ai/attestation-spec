@@ -54,7 +54,7 @@ BUNDLE_MEMBERS = ("v", "head", "witnessed", "consistency", "records")
 DEFAULT_TOLERANCE_SECONDS = 3600
 
 _HEAD_TS = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", re.ASCII)
-_B64URL = re.compile(r"^[A-Za-z0-9_-]+$", re.ASCII)
+from ._b64url import _is_canonical_b64url  # noqa: E402
 
 
 def statement_hash(w: Mapping) -> str:
@@ -113,7 +113,7 @@ def check_witness_record(w: Any) -> Optional[str]:
         return "root_hash must be 64 lowercase hex characters"
     if not _HEAD_TS.fullmatch(w["head_timestamp"]):
         return "head_timestamp must be YYYY-MM-DDTHH:MM:SSZ"
-    if not _B64URL.fullmatch(w["head_signature"]):
+    if not _is_canonical_b64url(w["head_signature"]):
         return "head_signature must be base64url"
     if not _RFC3339_OFFSET.fullmatch(w["witnessed_at"]):
         return "witnessed_at must be an RFC 3339 datetime with an explicit offset"

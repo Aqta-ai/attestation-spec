@@ -1,0 +1,82 @@
+{
+  "approver_keys": [
+    "e0ULYEtW1O_YoBjZmw06NJZ0J4rHevjpHlkISHXyjZ4",
+    "LMd_9TWEG2BaIkOkQnnzR3LABqEnR28-I0lHDRbdfco"
+  ],
+  "bundle": {
+    "actions": [
+      {
+        "args": {
+          "amount_minor": "480000",
+          "aqta_grant_hash": "1d8db1966ebe3c685fa7d733c6eefce2891776b0a9223862e1854b1e4e2ea837",
+          "aqta_grant_id": "g-pay-1",
+          "currency": "EUR",
+          "invoice_id": "INV-2291",
+          "payee": "Harbour Print Ltd",
+          "payee_iban": "IE29AIBK93115212345678",
+          "resource": "INV-2291"
+        },
+        "record": {
+          "action_id": "00000000-0000-4000-8000-00000000002e",
+          "agent": "agent",
+          "args_hash": "7da7871884a3508066321fbdf3a59473344810b0d85257da285bf355c9c7fa7a",
+          "intent_hash": "",
+          "org_id": "org-vector",
+          "outcome": "ALLOWED",
+          "policy_applied": [
+            "require_grant"
+          ],
+          "public_key": "VZh1DjZPXa6voCmlv7MU7APjSr-HFxrG2WSqDm-eBGE",
+          "session_id": "",
+          "signature": "vhTbNnreceGim_RFJMiN4WREh2eINNErap30iyjYXkAhSeEBBpQD4T5J9EMBjI1jD0tagmZczYrFKOAPZlO6Aw",
+          "timestamp": "2026-10-20T10:05:10.000000+00:00",
+          "tool": "payments.transfer",
+          "v": "action-1"
+        }
+      }
+    ],
+    "grants": [
+      {
+        "approver": "finance-controller",
+        "grant_id": "g-pay-1",
+        "intent_ref": "pay-INV-2291",
+        "max_uses": "1",
+        "not_after": "2026-10-20T10:17:00+00:00",
+        "not_before": "",
+        "org_id": "org-vector",
+        "public_key": "e0ULYEtW1O_YoBjZmw06NJZ0J4rHevjpHlkISHXyjZ5",
+        "require_args": [],
+        "scope_args": [
+          "amount_minor=480000",
+          "currency=EUR",
+          "payee_iban=IE29AIBK93115212345678"
+        ],
+        "scope_environment": "",
+        "scope_resource": "INV-2291",
+        "scope_tool": "payments.transfer",
+        "signature": "DAddUQYPcYmedfpTCC8tlB5rDjPcr-bPFbLtj5yphmmXavBdnY2mEvoskYc4NfFZw1VW7H5XBPeKoFY7fWKoDg",
+        "signing_mode": "approver-signed",
+        "v": "grant-1"
+      }
+    ],
+    "uses": [
+      {
+        "action_id": "00000000-0000-4000-8000-00000000002e",
+        "approver_public_key": "e0ULYEtW1O_YoBjZmw06NJZ0J4rHevjpHlkISHXyjZ5",
+        "args_hash": "7da7871884a3508066321fbdf3a59473344810b0d85257da285bf355c9c7fa7a",
+        "consumption_key": "org:org-vector|intent:pay-INV-2291",
+        "grant_hash": "1d8db1966ebe3c685fa7d733c6eefce2891776b0a9223862e1854b1e4e2ea837",
+        "grant_id": "g-pay-1",
+        "max_uses": "1",
+        "org_id": "org-vector",
+        "public_key": "VZh1DjZPXa6voCmlv7MU7APjSr-HFxrG2WSqDm-eBGE",
+        "signature": "x5HszE2o8KvR51114ORZvbh-WuP57vTDlG1u5o-ZPYWWN59MZdz5cj8i71h37Y1s0aJnS8m8ggXzNb1lUt3QBg",
+        "timestamp": "2026-10-20T10:05:09.950000+00:00",
+        "use_id": "00000000-0000-4000-9000-00000000002e",
+        "use_index": "1",
+        "v": "use-1"
+      }
+    ],
+    "v": "chain-1"
+  }
+}

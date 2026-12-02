@@ -30,7 +30,7 @@ _NODE_PREFIX = b"\x01"
 # verifier.py: Python's `$` also matches just before a final line feed and its
 # `\d` matches any Unicode decimal digit, where JavaScript's do neither.
 _HEX = re.compile(r"^[0-9a-f]*$", re.ASCII)
-_B64URL = re.compile(r"^[A-Za-z0-9_-]+$", re.ASCII)
+from ._b64url import _is_canonical_b64url  # noqa: E402
 # A surrogate code point in a Python str has no UTF-8 encoding.
 _SURROGATE = re.compile(r"[\ud800-\udfff]")
 
@@ -238,7 +238,7 @@ def verify_signed_tree_head(head: Mapping[str, Any], trusted_public_key: str) ->
         return ProofResult(False, "head must carry org_id and an integer tree_size")
     if not isinstance(head.get("root_hash"), str) or not isinstance(head.get("signature"), str):
         return ProofResult(False, "head must carry root_hash and signature")
-    if not _B64URL.fullmatch(head["signature"]) or not _B64URL.fullmatch(trusted_public_key or ""):
+    if not _is_canonical_b64url(head["signature"]) or not _is_canonical_b64url(trusted_public_key):
         return ProofResult(False, "signature and key must be base64url without padding")
 
     try:

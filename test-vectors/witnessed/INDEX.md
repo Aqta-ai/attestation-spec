@@ -41,6 +41,12 @@ Designated time-authority key (the default `witness_keys`): `1QfKjjEgyJzsREyl34X
 | fail/026-tolerance-negative | A negative tolerance. |
 | fail/027-head-timestamp-fractional | head_timestamp with fractional seconds. |
 | fail/028-fail-outranks-incomplete | No witness key set (INCOMPLETE on its own) and a backdated record (FAIL): FAIL wins. |
+| fail/029-statement-signature-non-canonical | A genuine statement signature with an unused bit of its final character set: the same bytes, a second spelling. |
+| fail/030-statement-key-non-canonical | A statement signed over a public_key spelled with an unused bit set. |
+| fail/031-statement-log-key-non-canonical | A statement whose signed log_public_key is the issuer key in a non-canonical spelling. |
+| fail/032-statement-head-signature-non-canonical | A statement whose signed head_signature is the head's genuine signature in a non-canonical spelling. |
+| fail/033-head-signature-non-canonical | The target head's genuine signature with an unused bit of its final character set. |
+| fail/034-witness-set-non-canonical | The relying party's witness key set names the time authority in a non-canonical spelling. |
 | incomplete/001-no-witness-key-set | The honest history with no witness key set supplied. |
 | incomplete/002-not-yet-witnessed | A record logged after the last witnessed head. |
 | incomplete/003-chain-starts-too-late | Every statement before 13:17 withheld: the first statement that contains the backdated record is hours after its claimed time, and nothing earlier bounds it. |

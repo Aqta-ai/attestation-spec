@@ -16,7 +16,7 @@ import nacl from 'tweetnacl';
 import { createHash } from 'node:crypto';
 import { _internal, verifyActionRecord } from './index.js';
 
-const { canonicalValue, RFC3339_OFFSET, B64URL_STRICT, base64urlDecode, canonicalScalar } = _internal;
+const { canonicalValue, RFC3339_OFFSET, isCanonicalB64url, base64urlDecode, canonicalScalar } = _internal;
 
 export type ChainVerdict = 'PASS' | 'FAIL' | 'INCOMPLETE';
 export interface ChainResult {
@@ -87,8 +87,7 @@ function signatureReason(payload: Obj, signature: unknown, publicKey: unknown): 
   } catch {
     return 'record is not canonicalisable';
   }
-  if (typeof signature !== 'string' || !B64URL_STRICT.test(signature) ||
-      typeof publicKey !== 'string' || !B64URL_STRICT.test(publicKey)) {
+  if (!isCanonicalB64url(signature) || !isCanonicalB64url(publicKey)) {
     return 'signature decode error: not base64url';
   }
   let sig: Uint8Array;
@@ -111,7 +110,7 @@ function signatureReason(payload: Obj, signature: unknown, publicKey: unknown): 
 }
 
 function isKey(v: unknown): boolean {
-  if (typeof v !== 'string' || !B64URL_STRICT.test(v)) return false;
+  if (!isCanonicalB64url(v)) return false;
   try {
     return base64urlDecode(v).length === 32;
   } catch {

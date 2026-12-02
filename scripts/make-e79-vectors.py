@@ -62,6 +62,16 @@ def sign_with(sk, payload: dict) -> dict:
     return {**payload, "signature": _b64(sk.sign(_canonical(payload).encode("utf-8")))}
 
 
+_B64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+
+def _flip_final(value: str) -> str:
+    """Set the lowest unused bit of the final character: same bytes, new spelling."""
+    i = _B64URL_ALPHABET.index(value[-1])
+    assert len(value) % 4 in (2, 3) and i & 1 == 0, value
+    return value[:-1] + _B64URL_ALPHABET[i | 1]
+
+
 def resign(rec: dict, sk, **changes) -> dict:
     payload = {k: v for k, v in rec.items() if k != "signature"}
     payload.update(changes)
@@ -290,6 +300,25 @@ def build_complete() -> None:
     addc("fail", "034-fail-outranks-incomplete", "No executor key set (INCOMPLETE on its own) and an executed "
          "action missing from the bundle (FAIL): FAIL wins.",
          cbundle([cp1_noa1], [("action", A2), ("action", A3)], [E1]), to=T("11:00:00"), keys=None)
+    # 035 to 040, added 2 December 2026: non-zero unused bits in the final
+    # character of a signature (anyone can set them) or of a signed key spelling.
+    addc("fail", "035-checkpoint-signature-non-canonical", "A genuine checkpoint signature with an unused bit of its "
+         "final character set: the same bytes, a second spelling.",
+         cbundle([{**CP1, "signature": _flip_final(CP1["signature"])}], H10), to=T("11:00:00"))
+    addc("fail", "036-checkpoint-key-non-canonical", "A checkpoint signed over a public_key spelled with an unused "
+         "bit set.", cbundle([resign(CP1, ISSUER_SK, public_key=_flip_final(PIN))], H10), to=T("11:00:00"))
+    addc("fail", "037-execution-signature-non-canonical", "A genuine executor entry signature with an unused bit "
+         "of its final character set.",
+         cbundle([CP1, CP2, CP3], ALL, [{**E1, "signature": _flip_final(E1["signature"])}, E2, E3]))
+    addc("fail", "038-execution-key-non-canonical", "An executor entry signed over a public_key spelled with an "
+         "unused bit set.", cbundle([CP1, CP2, CP3], ALL, [resign(E1, EXECUTOR, public_key=_flip_final(
+             _pub(EXECUTOR)))]))
+    addc("fail", "039-executor-set-non-canonical", "The relying party's executor key set names the executor in a "
+         "non-canonical spelling.", honest, keys=[_flip_final(_pub(EXECUTOR))])
+    a1_flip = {**A2, "signature": _flip_final(A2["signature"])}
+    addc("fail", "040-record-signature-non-canonical", "A genuine ACTION signature in the bundle with an unused bit "
+         "of its final character set.", cbundle([CP1, CP2, CP3], [(k, a1_flip if r is A2 else r) for k, r in ALL],
+                                                [E1, E2, E3]))
 
     # ---- INCOMPLETE
     addc("incomplete", "001-record-withheld", "The operator withheld A2: the hour counts 4, the bundle carries 3.",
@@ -539,6 +568,24 @@ def build_witnessed() -> None:
          w.bundle(OURS, stmts=[resign(w.stmts[0], TIME, head_timestamp="2026-10-20T10:17:00.5Z")]))
     addw("fail", "028-fail-outranks-incomplete", "No witness key set (INCOMPLETE on its own) and a backdated "
          "record (FAIL): FAIL wins.", wb.bundle([("action", back)]), keys=None)
+    # 029 to 034, added 2 December 2026: non-zero unused bits in the final
+    # character of a signature or of a signed key spelling.
+    addw("fail", "029-statement-signature-non-canonical", "A genuine statement signature with an unused bit of its "
+         "final character set: the same bytes, a second spelling.",
+         w.bundle(OURS, stmts=[{**w.stmts[0], "signature": _flip_final(w.stmts[0]["signature"])}] + w.stmts[1:]))
+    addw("fail", "030-statement-key-non-canonical", "A statement signed over a public_key spelled with an unused "
+         "bit set.", w.bundle(OURS, stmts=[resign(w.stmts[0], TIME, public_key=_flip_final(_pub(TIME)))]
+                              + w.stmts[1:]))
+    addw("fail", "031-statement-log-key-non-canonical", "A statement whose signed log_public_key is the issuer key "
+         "in a non-canonical spelling.", w.bundle(OURS, stmts=[resign(w.stmts[0], TIME, log_public_key=_flip_final(
+             PIN))] + w.stmts[1:]))
+    addw("fail", "032-statement-head-signature-non-canonical", "A statement whose signed head_signature is the "
+         "head's genuine signature in a non-canonical spelling.", w.bundle(OURS, stmts=[resign(
+             w.stmts[0], TIME, head_signature=_flip_final(w.stmts[0]["head_signature"]))] + w.stmts[1:]))
+    addw("fail", "033-head-signature-non-canonical", "The target head's genuine signature with an unused bit of "
+         "its final character set.", w.bundle(OURS, head={**w.head, "signature": _flip_final(w.head["signature"])}))
+    addw("fail", "034-witness-set-non-canonical", "The relying party's witness key set names the time authority "
+         "in a non-canonical spelling.", honest, keys=[_flip_final(_pub(TIME))])
 
     # ---- INCOMPLETE
     addw("incomplete", "001-no-witness-key-set", "The honest history with no witness key set supplied.", honest,

@@ -164,6 +164,19 @@ The signature is the Ed25519 signature (RFC 8032) of the canonical bytes
 using the issuer's private key. The resulting 64-byte signature is
 base64url-encoded without padding and placed in the `signature` field.
 
+**Strict base64url**, wherever this specification or a profile built on it
+uses the term, means the RFC 4648 section 5 alphabet (`^[A-Za-z0-9_-]+$`), no
+padding, no other character (no line feed), and the **canonical** encoding of
+the bytes: the unused low bits of the final character MUST be zero (RFC 4648
+section 3.5), and a length of 1 modulo 4 is never valid. An 86-character
+signature has four such bits and a 43-character public key two; a decoder
+that ignores them accepts up to 16 spellings of one signature. A verifier MUST
+reject a non-canonical spelling as it rejects padding or the standard
+alphabet, so every signature and key has exactly one accepted spelling. An
+issuer that encodes with a standard base64url encoder and strips the padding
+always produces the canonical spelling. (Added in reference verifier 1.4.3;
+no honest issuer's output changes, so the record version does not.)
+
 Interoperability of this rule is verified by
 [`scripts/make-interop-fixture.mjs`](../scripts/make-interop-fixture.mjs)
 which produces a receipt from the Python issuer and verifies it through the
@@ -189,7 +202,7 @@ A verifier performing receipt verification MUST:
    re-fetch the key on every check.
 2. Confirm that the `public_key` field in the receipt matches the pinned
    trusted public key byte for byte. Reject on mismatch.
-3. Decode the `signature` field from base64url to 64 bytes.
+3. Decode the `signature` field from strict base64url (§6) to 64 bytes.
 4. Compute the canonical payload bytes (§6).
 5. Verify the Ed25519 signature against the canonical payload using the
    pinned public key. A constant-time verification routine MUST be used.

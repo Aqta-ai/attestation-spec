@@ -84,7 +84,7 @@ _RFC3339_OFFSET = re.compile(
     r"([Zz]|[+-]([01]\d|2[0-3]):[0-5]\d)$",
     re.ASCII,
 )
-_B64URL = re.compile(r"^[A-Za-z0-9_-]+$", re.ASCII)
+from ._b64url import _is_canonical_b64url  # noqa: E402
 # Foreign envelopes carry standard base64, optionally padded (anchor-v1).
 _B64_ANY = re.compile(r"^[A-Za-z0-9_+/-]+=*$", re.ASCII)
 _LONE_SURROGATE = re.compile(r"[\ud800-\udfff]")
@@ -230,7 +230,9 @@ def _b64url_decode(s: str) -> bytes:
     genuine signature and the receipt still passed a pinned check here while
     failing in JavaScript.
     """
-    if not isinstance(s, str) or not _B64URL.fullmatch(s):
+    if not _is_canonical_b64url(s):
+        # Also refuses non-zero unused bits in the final character, so each
+        # signature and key has exactly one accepted spelling (2 Dec 2026).
         raise ValueError("not base64url")
     return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
 

@@ -141,6 +141,16 @@ def bundle(grants, uses, actions, **extra) -> dict:
     return b
 
 
+_B64URL_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+
+def _flip_final(value: str) -> str:
+    """Set the lowest unused bit of the final character: same bytes, new spelling."""
+    i = _B64URL_ALPHABET.index(value[-1])
+    assert len(value) % 4 in (2, 3) and i & 1 == 0, value
+    return value[:-1] + _B64URL_ALPHABET[i | 1]
+
+
 def resign(rec: dict, sk, **changes) -> dict:
     payload = {k: v for k, v in rec.items() if k != "signature"}
     payload.update(changes)
@@ -352,6 +362,30 @@ def build() -> None:
     A_early = action(45, INVOICE, Gnb, ts="2026-10-20T12:05:09.999999999+02:00")
     add("fail", "047-use-before-not-before", "The use is recorded one nanosecond before not_before, written in "
         "another offset.", bundle([Gnb], [use(45, Gnb, A_early, ts="2026-10-20T12:05:09.999999999+02:00")], [A_early]))
+
+    # 048 to 053, added 2 December 2026. The final character of an 86-character
+    # signature carries four unused bits and of a 43-character key two; a
+    # decoder ignores them, so each genuine value had several accepted
+    # spellings. Canonical base64url requires those bits to be zero. A flipped
+    # signature is a spelling anyone can produce; a flipped key is signed over
+    # where it sits in a signed record, so only the spelling rule refuses it.
+    add("fail", "048-grant-signature-non-canonical", "Genuine grant signature with an unused bit of its final "
+        "character set: the same bytes, a second spelling.",
+        bundle([{**G1, "signature": _flip_final(G1["signature"])}], [U1], [A1]))
+    G_odd = resign(G1, FINANCE, public_key=_flip_final(G1["public_key"]))
+    A_odd = action(46, INVOICE, G_odd)
+    add("fail", "049-grant-key-non-canonical", "The approver signed a grant whose public_key is spelled with an "
+        "unused bit set; the USE copies that spelling.", bundle([G_odd], [use(46, G_odd, A_odd)], [A_odd]))
+    add("fail", "050-use-signature-non-canonical", "Genuine USE signature with an unused bit of its final "
+        "character set.", bundle([G1], [{**U1, "signature": _flip_final(U1["signature"])}], [A1]))
+    add("fail", "051-use-approver-key-non-canonical", "The USE's approver_public_key is a non-canonical spelling "
+        "of the grant's key, signed by the issuer.",
+        bundle([G1], [resign(U1, ISSUER_SK, approver_public_key=_flip_final(G1["public_key"]))], [A1]))
+    A_flip = {**A1, "record": {**A1["record"], "signature": _flip_final(A1["record"]["signature"])}}
+    add("fail", "052-action-signature-non-canonical", "Genuine ACTION signature with an unused bit of its final "
+        "character set.", bundle([G1], [U1], [A_flip]))
+    add("fail", "053-approver-set-non-canonical", "The relying party's approver set names a designated key in a "
+        "non-canonical spelling.", honest, approver_keys=[_flip_final(APPROVERS[0]), APPROVERS[1]])
 
     # ---- INCOMPLETE ---------------------------------------------------------------------------------------------
     add("incomplete", "001-no-approver-set", "A4: the honest bundle, with no approver set supplied by the relying "

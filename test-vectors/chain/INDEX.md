@@ -65,6 +65,12 @@ Designated approver keys (the default `approver_keys`): `e0ULYEtW1O_YoBjZmw06NJZ
 | fail/045-fail-outranks-incomplete | No approver set is supplied (INCOMPLETE on its own) and a USE conflicts (FAIL): FAIL wins. |
 | fail/046-use-for-action-without-grant-reference | A USE names an action whose arguments do not reference the grant. |
 | fail/047-use-before-not-before | The use is recorded one nanosecond before not_before, written in another offset. |
+| fail/048-grant-signature-non-canonical | Genuine grant signature with an unused bit of its final character set: the same bytes, a second spelling. |
+| fail/049-grant-key-non-canonical | The approver signed a grant whose public_key is spelled with an unused bit set; the USE copies that spelling. |
+| fail/050-use-signature-non-canonical | Genuine USE signature with an unused bit of its final character set. |
+| fail/051-use-approver-key-non-canonical | The USE's approver_public_key is a non-canonical spelling of the grant's key, signed by the issuer. |
+| fail/052-action-signature-non-canonical | Genuine ACTION signature with an unused bit of its final character set. |
+| fail/053-approver-set-non-canonical | The relying party's approver set names a designated key in a non-canonical spelling. |
 | incomplete/001-no-approver-set | A4: the honest bundle, with no approver set supplied by the relying party. |
 | incomplete/002-grant-missing | A9: the grant is not in the bundle. |
 | incomplete/003-use-missing | A10: an ALLOWED action consumed a counted grant and its USE is not in the bundle. |

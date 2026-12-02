@@ -279,6 +279,22 @@ def generate_invalid() -> None:
     r["policy_applied"] = ["\ud800", "require_intent"]
     _write(INVALID, "023-policy-lone-surrogate.json", r)
 
+    # 024 and 025, added 2 December 2026: the class behind ATTESTATION-v1
+    # invalid 024 and 025. A non-zero unused bit in the final character of the
+    # signature (anyone can set it) or of the signed public_key spelling.
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+    def _flip_final(value):
+        i = alphabet.index(value[-1])
+        assert len(value) % 4 in (2, 3) and i & 1 == 0, value
+        return value[:-1] + alphabet[i | 1]
+
+    r = base(0x28)
+    r["signature"] = _flip_final(r["signature"])
+    _write(INVALID, "024-signature-non-canonical-final-char.json", r)
+    _write(INVALID, "025-public-key-non-canonical-final-char.json",
+           _resigned(0x29, public_key=_flip_final(ISSUER.public_key_b64)))
+
 if __name__ == "__main__":
     print(f"ACTION-v1 vector key: {ISSUER.public_key_b64}")
     generate_valid()

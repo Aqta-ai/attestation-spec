@@ -59,6 +59,8 @@ reference verifiers before release.
 | 021-timestamp-non-ascii-digits | Fractional seconds in Arabic-Indic digits, signed. Same timestamp reason: digits are ASCII `0` to `9`, and Python's `\d` matches any Unicode decimal digit unless `re.ASCII` is set. |
 | 022-outcome-not-a-string | `outcome` is `["BLOCKED"]`, signed. `outcome must be a string`, the reason ATTESTATION-v1 invalid 022 also gives. |
 | 023-policy-lone-surrogate | `policy_applied` holds a lone surrogate, out of UTF-16 code-unit order. `policy_applied must be in lexicographic order`; the 1.2.6 Python verifier raised building that order. |
+| 024-signature-non-canonical-final-char | Genuine signature with an unused bit of its final character set. `signature decode error: not base64url`; accepted before 1.4.3. |
+| 025-public-key-non-canonical-final-char | Signed over a `public_key` spelled with an unused bit set. Pinned: `public_key does not match trusted key`; integrity-only: `signature decode error: not base64url`. |
 
 ## Regenerating
 

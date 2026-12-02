@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| Release | 1.4.2 |
-| Generated | 2026-11-18 |
-| Vectors | 33 (10 valid, 23 adversarial) |
-| Implementations agree | **33/33** |
-| Verdicts match specification | **33/33** |
+| Release | 1.4.3 |
+| Generated | 2026-12-02 |
+| Vectors | 35 (10 valid, 25 adversarial) |
+| Implementations agree | **35/35** |
+| Verdicts match specification | **35/35** |
 
 Two separately written verifiers, TypeScript (npm) and Python (PyPI), run
 against the same published vectors with the same pinned key.
@@ -19,8 +19,8 @@ against the same published vectors with the same pinned key.
 
 | Failure class | Vectors |
 |---|---:|
+| Encoding violation | 5 |
 | Timestamp violation | 4 |
-| Encoding violation | 3 |
 | Type violation | 3 |
 | Digest violation | 2 |
 | Schema violation | 2 |
@@ -71,6 +71,8 @@ against the same published vectors with the same pinned key.
 | `021-timestamp-non-ascii-digits.json` | invalid | reject | reject | yes |
 | `022-outcome-not-a-string.json` | invalid | reject | reject | yes |
 | `023-policy-lone-surrogate.json` | invalid | reject | reject | yes |
+| `024-signature-non-canonical-final-char.json` | invalid | reject | reject | yes |
+| `025-public-key-non-canonical-final-char.json` | invalid | reject | reject | yes |
 
 ## Reproducing this
 

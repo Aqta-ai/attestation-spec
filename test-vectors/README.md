@@ -70,6 +70,8 @@ Each file encodes exactly one failure mode. A verifier MUST reject.
 | [`invalid/021-timestamp-non-ascii-digits.json`](./invalid/021-timestamp-non-ascii-digits.json) | `timestamp` year in fullwidth digits (`２０２６`), signed | `timestamp must be an RFC 3339 datetime with an explicit offset`. Digits are ASCII `0` to `9`; Python's `\d` matches any Unicode decimal digit unless `re.ASCII` is set |
 | [`invalid/022-outcome-not-a-string.json`](./invalid/022-outcome-not-a-string.json) | `outcome` is `["ALLOWED"]`, signed | `outcome must be a string`. The 1.2.6 Python verifier raised instead of returning a verdict |
 | [`invalid/023-policy-lone-surrogate.json`](./invalid/023-policy-lone-surrogate.json) | `policy_applied` holds a lone surrogate, out of order | `policy_applied must be in lexicographic order`. By UTF-16 code unit U+D800 sorts after ASCII; the 1.2.6 Python verifier raised building that order |
+| [`invalid/024-signature-non-canonical-final-char.json`](./invalid/024-signature-non-canonical-final-char.json) | Genuine signature with an unused bit of its final character set | `signature decode error: not base64url`. The decoded bytes are the genuine signature; the spelling is not canonical. Accepted by every verifier before 1.4.3 |
+| [`invalid/025-public-key-non-canonical-final-char.json`](./invalid/025-public-key-non-canonical-final-char.json) | Signed over a `public_key` spelled with an unused bit set | Pinned: `public_key does not match trusted key`. Integrity-only: `signature decode error: not base64url`. Accepted integrity-only before 1.4.3 |
 
 ## Cases that cannot be shipped as vectors
 

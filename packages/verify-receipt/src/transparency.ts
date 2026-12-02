@@ -16,6 +16,7 @@
  */
 import nacl from 'tweetnacl';
 import { createHash } from 'node:crypto';
+import { isCanonicalB64url } from './b64url.js';
 
 /**
  * SHA-256 via the Node runtime rather than a new dependency. A verifier's
@@ -295,7 +296,7 @@ export function verifySignedTreeHead(head: unknown, trustedPublicKey: string): P
   if (typeof h.root_hash !== 'string' || typeof h.signature !== 'string') {
     return { valid: false, reason: 'head must carry root_hash and signature' };
   }
-  if (!/^[A-Za-z0-9_-]+$/.test(h.signature) || !/^[A-Za-z0-9_-]+$/.test(trustedPublicKey)) {
+  if (!isCanonicalB64url(h.signature) || !isCanonicalB64url(trustedPublicKey)) {
     return { valid: false, reason: 'signature and key must be base64url without padding' };
   }
 

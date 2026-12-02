@@ -29,6 +29,8 @@ CATEGORY = {
     "request-hash-trailing-newline": "Digest violation",
     "timestamp-trailing-newline": "Timestamp violation",
     "signature-trailing-newline": "Encoding violation",
+    "signature-non-canonical-final-char": "Encoding violation",
+    "public-key-non-canonical-final-char": "Encoding violation",
     "timestamp-non-ascii-digits": "Timestamp violation",
     "outcome-not-a-string": "Type violation",
     "policy-lone-surrogate": "Unicode handling",

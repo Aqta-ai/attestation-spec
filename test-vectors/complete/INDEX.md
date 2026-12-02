@@ -48,6 +48,12 @@ Designated executor key (the default `executor_keys`): `audODzwnIAgfKxFhj2blR-sd
 | fail/032-review-window-inverted | review_from after review_to. |
 | fail/033-signature-trailing-line-feed | A checkpoint signature with a trailing line feed. |
 | fail/034-fail-outranks-incomplete | No executor key set (INCOMPLETE on its own) and an executed action missing from the bundle (FAIL): FAIL wins. |
+| fail/035-checkpoint-signature-non-canonical | A genuine checkpoint signature with an unused bit of its final character set: the same bytes, a second spelling. |
+| fail/036-checkpoint-key-non-canonical | A checkpoint signed over a public_key spelled with an unused bit set. |
+| fail/037-execution-signature-non-canonical | A genuine executor entry signature with an unused bit of its final character set. |
+| fail/038-execution-key-non-canonical | An executor entry signed over a public_key spelled with an unused bit set. |
+| fail/039-executor-set-non-canonical | The relying party's executor key set names the executor in a non-canonical spelling. |
+| fail/040-record-signature-non-canonical | A genuine ACTION signature in the bundle with an unused bit of its final character set. |
 | incomplete/001-record-withheld | The operator withheld A2: the hour counts 4, the bundle carries 3. |
 | incomplete/002-window-not-covered | The last hour's checkpoint and records are absent. |
 | incomplete/003-no-checkpoint | Records with no checkpoint at all. |

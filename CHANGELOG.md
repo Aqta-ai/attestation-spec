@@ -9,6 +9,55 @@ own versioning contract described in [CONFORMANCE.md](./CONFORMANCE.md).
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-02
+
+A spelling fix. Every record an honest issuer has produced verifies exactly as before; what changes is
+that a second spelling of the same signature or key is now refused.
+
+### Fixed
+
+- **Non-canonical base64url was accepted for every signature and key, in both reference verifiers.**
+  The final character of an 86-character Ed25519 signature carries four unused bits, and of a
+  43-character key two. Both verifiers matched `^[A-Za-z0-9_-]+$` and then decoded with a routine that
+  ignores those bits, so one genuine signature had up to 16 accepted spellings and one key up to 4.
+  Found on 2 December 2026 on the live public log head while building the post-quantum checkpoint
+  prototype. **Not a forgery:** the decoded bytes are identical, and no signature verifies that did not
+  before. It broke the rule, adopted in 1.1.2 for padding and the standard alphabet, that strict
+  base64url gives each signature exactly one accepted spelling; `signature` is outside the signed bytes,
+  so anyone could produce the other spellings. This is a well-known class of base64 decoder leniency
+  (RFC 4648 section 3.5 lets a decoder reject non-zero pad bits). Both verifiers now require canonical
+  encoding (unused bits zero; a length of 1 modulo 4 refused) on every signature and key they decode:
+  ATTESTATION-v1 and ACTION-v1 `signature` and `public_key`; GRANT-v1, USE-v1 (including
+  `approver_public_key`), CHECKPOINT-v1, EXECUTION-v1 and WITNESS-v1 (including `log_public_key` and
+  `head_signature`) in the chain, complete and witnessed profiles; signed tree heads and the pinned key
+  they verify under; and the relying party's `approver_keys`, `executor_keys` and `witness_keys`. The
+  rule is pure character arithmetic, written once per language (`src/b64url.ts`,
+  `aqta_verify_receipt/_b64url.py`). Reasons are the existing ones (`signature decode error: not
+  base64url`, `signature and key must be base64url without padding`, `... must be a base64url Ed25519
+  key`); no new reason string. Foreign envelopes (`anchor-v1`) keep their deliberately lenient decoding.
+- **ATTESTATION-v1 section 6 now defines strict base64url**, including the canonical final character;
+  ACTION-v1 section 7 and GRANT-v1 section 7 refer to it. No wire-format change and no record version
+  change, because a standard encoder that strips padding always writes the canonical spelling.
+- `action/invalid/001-tampered-signature` changed the last character of its signature in a way that
+  also set unused bits, so it is now refused as `signature decode error: not base64url` rather than
+  `signature check failed`. Still invalid in both implementations, with the same reason.
+
+### Added
+
+- 24 conformance vectors, each refused in both implementations with the same reason:
+  `invalid/024`, `invalid/025` and `action/invalid/024`, `action/invalid/025` (a respelled signature;
+  a record signed over a respelled `public_key`); `chain/fail/048` to `053`; `complete/fail/035` to
+  `040`; `witnessed/fail/029` to `034`; `transparency/invalid/sth-public-signature-non-canonical` and
+  `sth-public-pinned-key-non-canonical`, both built from the real public head of 1 September 2026.
+- `scripts/b64url-interop-sweep.mjs`, in CI: every vector of every profile through both
+  implementations (ATTESTATION-v1 and ACTION-v1 both pinned and integrity-only), plus one probe per
+  non-zero pattern of unused bits on every signed field at any depth and on every relying-party key
+  input. 315 vector runs and 25,680 probes; both implementations agree on verdict and reason on all
+  25,995 items and no probe verifies. The same sweep run against the 1.4.1 verifiers (`SWEEP_IMPL_ROOT`)
+  finds 2,113 non-canonical spellings accepted, by both implementations alike, and 9 of the new
+  vectors wrongly verified.
+- `src/b64url.test.ts` and `tests/test_canonical_b64url.py`.
+
 ## [1.4.2] - 2026-11-18
 
 Presentation only. Verdicts, exit codes, the default one-line output, `--json` and `-q` are

@@ -128,7 +128,7 @@ A verifier checks, in this order, and the first failure is the result:
 10. `scope_args`, if present, is well formed (section 4).
 11. `agent_key_id`, if present, is well formed; `approver_policy_sha256`, if present, matches `^[0-9a-f]{64}$`.
 12. The payload canonicalises; `signature` and `public_key` are strict base64url (`^[A-Za-z0-9_-]+$`, no padding,
-    no line feed); they decode to 64 and 32 bytes; the signature verifies under `public_key`.
+    no line feed, the unused bits of the final character zero, ATTESTATION-v1 §6); they decode to 64 and 32 bytes; the signature verifies under `public_key`.
 
 Passing 7.1 means only **integrity**: the holder of `public_key` signed these bytes. It says nothing about
 authority. Anyone can sign a grant for themselves.
