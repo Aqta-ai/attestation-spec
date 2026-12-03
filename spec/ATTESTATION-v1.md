@@ -378,6 +378,15 @@ The choice of ML-DSA over alternatives:
   side-channel issues complicate constant-time implementation. Rejected for
   v2.
 
+### 12.2.1 Detached companions before v2 (draft, December 2026)
+
+[PQ-RECORD-v1](./PQ-RECORD-v1.md) (DRAFT) adds an ML-DSA-65 or ML-DSA-87
+signature to a v1 receipt without changing it: a detached companion signs
+SHA-256 of the receipt's canonical JSON, Ed25519 signature included. Under
+the opt-in `pq-record` profile (verifier 1.5.0) a receipt passes only when
+both signatures verify. Without that profile nothing in this specification
+changes.
+
 ### 12.3 Timeline criteria
 
 Migration to ATTESTATION-v2 is gated on, in order:

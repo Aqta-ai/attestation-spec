@@ -16,7 +16,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "test": "node --test dist/index.test.js dist/envelope.test.js dist/action.test.js dist/transparency-history.test.js dist/string-checks.test.js dist/chain.test.js dist/e79.test.js dist/cli-pretty.test.js dist/b64url.test.js dist/cli-safety.test.js dist/proof-auth.test.js",
+    "test": "node --test dist/index.test.js dist/envelope.test.js dist/action.test.js dist/transparency-history.test.js dist/string-checks.test.js dist/chain.test.js dist/e79.test.js dist/cli-pretty.test.js dist/b64url.test.js dist/cli-safety.test.js dist/proof-auth.test.js dist/pq-record.test.js",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -46,6 +46,7 @@
     "url": "https://github.com/Aqta-ai/attestation-spec/issues"
   },
   "dependencies": {
+    "@noble/post-quantum": "0.7.1",
     "tweetnacl": "^1.0.3",
     "tweetnacl-util": "^0.15.1"
   },

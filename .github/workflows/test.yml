@@ -177,6 +177,13 @@ jobs:
         # fixture does not satisfy the interop requirement.
         run: node scripts/action-interop-sweep.mjs
 
+      - name: PQ-RECORD-v1 cross-implementation sweep
+        # Every pq-record vector (ATTESTATION-v1 and ACTION-v1, ML-DSA-65 and
+        # ML-DSA-87, refusals included) through BOTH verifiers, verdict,
+        # statuses and reason compared, plus derived probes and both CLIs
+        # byte for byte. The Python verifier needs cryptography >= 47.
+        run: node scripts/pq-record-interop-sweep.mjs
+
       - name: Byte-level interop sweep
         # Inputs that are not valid UTF-8, so they cannot be JSON vectors and the
         # library-level sweeps never see them. Added 12 Sep 2026 after a bounty

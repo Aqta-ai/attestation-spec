@@ -22,6 +22,7 @@ import { verifyChain } from './chain';
 import { verifyComplete } from './complete';
 import { verifyWitnessed } from './witnessed';
 import { jsonLine, termText, tooDeep } from './clitext';
+import { verifyPqRecord } from './pq-record';
 
 const PUB_KEY_HINT = 'https://api.aqta.ai/v1/attestation/public-key';
 
@@ -108,8 +109,10 @@ Record type
                          records), chain (GRANT-v1 + USE-v1 + ACTION-v1
                          bundle, draft), complete (records against
                          CHECKPOINT-v1 checkpoints and an EXECUTION-v1 log,
-                         draft) or witnessed (records against WITNESS-v1
-                         statements, draft); not with --envelope
+                         draft), witnessed (records against WITNESS-v1
+                         statements, draft) or pq-record (a receipt and
+                         its PQ-RECORD-v1 ML-DSA companion, draft); not
+                         with --envelope
 
 Profile options
   --approver-keys <k,k>  chain only: approver keys the relying party
@@ -124,6 +127,16 @@ Profile options
                          party designates
   --tolerance <s>        witnessed only: seconds an honest record may lag
                          (default 3600)
+  --pq-key <key>         pq-record only: pin the post-quantum key
+  --pq-sidecar <file>    pq-record only: the PQ-RECORD-v1 companion
+  --pq-algorithm <name>  pq-record only: the algorithm --pq-key is pinned
+                         for, ML-DSA-65 (default) or ML-DSA-87
+  --receipt-profile <p>  pq-record only: ATTESTATION-v1 (default) or
+                         ACTION-v1
+  --require-pq           pq-record only: a missing companion is INVALID
+                         (the default, stated explicitly)
+  --allow-classical      pq-record only: a missing companion is
+                         CLASSICAL_ONLY (exit 3), never QUANTUM_READY
 
 Output
   (default)              one compact line on stdout
@@ -138,6 +151,8 @@ Contract
   exit 0 valid · exit 1 invalid · exit 2 usage/IO
   --profile chain|complete|witnessed:
     exit 0 PASS · 1 FAIL · 3 INCOMPLETE · 2 usage/IO
+  --profile pq-record (Ed25519 AND ML-DSA must both verify):
+    exit 0 QUANTUM_READY · 1 INVALID · 3 CLASSICAL_ONLY · 2 usage/IO
   default stdout is one compact line (words carry meaning; colour is optional)
   --pretty never changes the exit code or the verify result
 
@@ -399,6 +414,12 @@ function main(): void {
   let asJson = false;
   let pretty = false;
   let approverKeys: string | undefined;
+  let pqKey: string | undefined;
+  let pqSidecar: string | undefined;
+  let pqAlgorithm: string | undefined;
+  let receiptProfile: string | undefined;
+  let requirePq = false;
+  let allowClassical = false;
   const extra: Record<string, string | undefined> = {};
   const EXTRA_FLAGS: Record<string, string> = {
     '--review-from': 'complete', '--review-to': 'complete', '--executor-keys': 'complete',
@@ -423,6 +444,22 @@ function main(): void {
     } else if (a === '--approver-keys') {
       approverKeys = args[++i];
       if (approverKeys === undefined) usage();
+    } else if (a === '--pq-key') {
+      pqKey = args[++i];
+      if (pqKey === undefined) usage();
+    } else if (a === '--pq-sidecar') {
+      pqSidecar = args[++i];
+      if (pqSidecar === undefined) usage();
+    } else if (a === '--pq-algorithm') {
+      pqAlgorithm = args[++i];
+      if (pqAlgorithm === undefined) usage();
+    } else if (a === '--receipt-profile') {
+      receiptProfile = args[++i];
+      if (receiptProfile === undefined) usage();
+    } else if (a === '--require-pq') {
+      requirePq = true;
+    } else if (a === '--allow-classical') {
+      allowClassical = true;
     } else if (a === '--no-strict') {
       strict = false;
     } else if (a === '--quiet' || a === '-q') {
@@ -452,8 +489,34 @@ function main(): void {
   }
   // The flag takes the wire tag ("action-1"), the library takes the profile
   // name ("ACTION-v1"); the mapping is fixed here and nowhere else.
-  if (profile !== undefined && !['action-1', 'chain', 'complete', 'witnessed'].includes(profile)) {
-    process.stderr.write(`aqta-verify-receipt: unknown profile ${safeText(profile)} (only: action-1, chain, complete, witnessed)\n`);
+  if (profile !== undefined && !['action-1', 'chain', 'complete', 'witnessed', 'pq-record'].includes(profile)) {
+    process.stderr.write(`aqta-verify-receipt: unknown profile ${safeText(profile)} (only: action-1, chain, complete, witnessed, pq-record)\n`);
+    process.exit(2);
+  }
+  // pq-record (1.5.0): every flag of its own is refused under any other
+  // profile, so behaviour without --profile pq-record is unchanged from 1.4.x.
+  const pqRecordProfile = profile === 'pq-record';
+  const pqFlags: Array<[string, boolean]> = [
+    ['--pq-key', pqKey !== undefined], ['--pq-sidecar', pqSidecar !== undefined],
+    ['--pq-algorithm', pqAlgorithm !== undefined], ['--receipt-profile', receiptProfile !== undefined],
+    ['--require-pq', requirePq], ['--allow-classical', allowClassical],
+  ];
+  for (const [flag, given] of pqFlags) {
+    if (given && !pqRecordProfile) {
+      process.stderr.write(`aqta-verify-receipt: ${flag} applies only to --profile pq-record\n`);
+      process.exit(2);
+    }
+  }
+  if (pqRecordProfile && (integrityOnly || !strict)) {
+    process.stderr.write('aqta-verify-receipt: --profile pq-record needs --key and takes no --integrity-only or --no-strict\n');
+    process.exit(2);
+  }
+  if (requirePq && allowClassical) {
+    process.stderr.write('aqta-verify-receipt: use --require-pq or --allow-classical, not both\n');
+    process.exit(2);
+  }
+  if (pqRecordProfile && pretty) {
+    process.stderr.write('aqta-verify-receipt: --pretty is not available for --profile pq-record; use the default line or --json\n');
     process.exit(2);
   }
   for (const [flag, owner] of Object.entries(EXTRA_FLAGS)) {
@@ -540,6 +603,41 @@ function main(): void {
       `aqta-verify-receipt: duplicate member name: ${safeText(duplicate)}\n`
     );
     process.exit(2);
+  }
+
+  if (pqRecordProfile) {
+    let companion: unknown = null;
+    if (pqSidecar !== undefined) {
+      let ok = true;
+      try {
+        const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(pqSidecar));
+        if (tooDeep(text) || findDuplicateMemberName(text) !== null) ok = false;
+        else companion = JSON.parse(text);
+      } catch {
+        ok = false;
+      }
+      if (!ok) {
+        process.stderr.write('aqta-verify-receipt: cannot read the --pq-sidecar file as a PQ-RECORD-v1 companion '
+          + '(UTF-8 JSON, no duplicate member names, not too deeply nested)\n');
+        process.exit(2);
+      }
+    }
+    const res = verifyPqRecord(receipt, companion, {
+      trustedPublicKey: trustedKey, trustedPqPublicKey: pqKey ?? null,
+      receiptProfile: receiptProfile ?? 'ATTESTATION-v1', pqAlgorithm: pqAlgorithm ?? 'ML-DSA-65',
+      allowClassical: allowClassical && !requirePq,
+    });
+    if (!quiet) {
+      if (asJson) {
+        process.stdout.write(jsonLine({ verdict: res.verdict, profile: 'pq-record', ed25519: res.ed25519,
+          pq: res.pq, reason: res.reason }) + '\n');
+      } else {
+        // The reason can carry record-controlled text from the base verifier; never print it raw.
+        const reason = res.reason === null ? '' : `${safeText(res.reason)}; `;
+        process.stdout.write(`${res.verdict} pq-record (${reason}ed25519 ${res.ed25519}, post-quantum ${res.pq})\n`);
+      }
+    }
+    process.exit(res.verdict === 'QUANTUM_READY' ? 0 : res.verdict === 'CLASSICAL_ONLY' ? 3 : 1);
   }
 
   if (draftProfile) {

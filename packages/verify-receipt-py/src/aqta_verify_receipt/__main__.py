@@ -26,6 +26,7 @@ from ._clitext import json_line, term_text, too_deep
 from .chain import verify_chain
 from .complete import verify_complete
 from .witnessed import verify_witnessed
+from .pq_record import verify_pq_record
 from .verifier import verify_receipt
 
 PUB_KEY_HINT = "https://api.aqta.ai/v1/attestation/public-key"
@@ -133,8 +134,10 @@ Record type
                          records), chain (GRANT-v1 + USE-v1 + ACTION-v1
                          bundle, draft), complete (records against
                          CHECKPOINT-v1 checkpoints and an EXECUTION-v1 log,
-                         draft) or witnessed (records against WITNESS-v1
-                         statements, draft); not with --envelope
+                         draft), witnessed (records against WITNESS-v1
+                         statements, draft) or pq-record (a receipt and
+                         its PQ-RECORD-v1 ML-DSA companion, draft); not
+                         with --envelope
 
 Profile options
   --approver-keys <k,k>  chain only: approver keys the relying party
@@ -149,6 +152,16 @@ Profile options
                          party designates
   --tolerance <s>        witnessed only: seconds an honest record may lag
                          (default 3600)
+  --pq-key <key>         pq-record only: pin the post-quantum key
+  --pq-sidecar <file>    pq-record only: the PQ-RECORD-v1 companion
+  --pq-algorithm <name>  pq-record only: the algorithm --pq-key is pinned
+                         for, ML-DSA-65 (default) or ML-DSA-87
+  --receipt-profile <p>  pq-record only: ATTESTATION-v1 (default) or
+                         ACTION-v1
+  --require-pq           pq-record only: a missing companion is INVALID
+                         (the default, stated explicitly)
+  --allow-classical      pq-record only: a missing companion is
+                         CLASSICAL_ONLY (exit 3), never QUANTUM_READY
 
 Output
   (default)              one compact line on stdout
@@ -163,6 +176,8 @@ Contract
   exit 0 valid · exit 1 invalid · exit 2 usage/IO
   --profile chain|complete|witnessed:
     exit 0 PASS · 1 FAIL · 3 INCOMPLETE · 2 usage/IO
+  --profile pq-record (Ed25519 AND ML-DSA must both verify):
+    exit 0 QUANTUM_READY · 1 INVALID · 3 CLASSICAL_ONLY · 2 usage/IO
   default stdout is one compact line (words carry meaning; colour is optional)
   --pretty never changes the exit code or the verify result
 
@@ -452,6 +467,18 @@ def main(argv: list[str] | None = None) -> int:
         "relying party designates. Without it an authorised action is "
         "INCOMPLETE, never PASS",
     )
+    parser.add_argument("--pq-key", metavar="KEY", default=None,
+                        help="pq-record profile only: pin the post-quantum key")
+    parser.add_argument("--pq-sidecar", metavar="FILE", default=None,
+                        help="pq-record profile only: the PQ-RECORD-v1 companion")
+    parser.add_argument("--pq-algorithm", metavar="NAME", default=None,
+                        help="pq-record profile only: ML-DSA-65 (default) or ML-DSA-87")
+    parser.add_argument("--receipt-profile", metavar="PROFILE", default=None,
+                        help="pq-record profile only: ATTESTATION-v1 (default) or ACTION-v1")
+    parser.add_argument("--require-pq", action="store_true",
+                        help="pq-record profile only: a missing companion is INVALID (the default)")
+    parser.add_argument("--allow-classical", action="store_true",
+                        help="pq-record profile only: a missing companion is CLASSICAL_ONLY (exit 3)")
     parser.add_argument(
         "--json",
         action="store_true",
@@ -500,12 +527,33 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 2
-    if args.profile is not None and args.profile not in ("action-1", "chain", "complete", "witnessed"):
+    if args.profile is not None and args.profile not in ("action-1", "chain", "complete", "witnessed", "pq-record"):
         print(
             f"aqta-verify-receipt: unknown profile: {_safe_text(args.profile)} "
-            "(accepted values: action-1, chain, complete, witnessed)",
+            "(accepted values: action-1, chain, complete, witnessed, pq-record)",
             file=sys.stderr,
         )
+        return 2
+    # pq-record (1.5.0): every flag of its own is refused under any other
+    # profile, so behaviour without --profile pq-record is unchanged from 1.4.x.
+    pq_record_profile = args.profile == "pq-record"
+    for flag, given in (("--pq-key", args.pq_key is not None), ("--pq-sidecar", args.pq_sidecar is not None),
+                        ("--pq-algorithm", args.pq_algorithm is not None),
+                        ("--receipt-profile", args.receipt_profile is not None),
+                        ("--require-pq", args.require_pq), ("--allow-classical", args.allow_classical)):
+        if given and not pq_record_profile:
+            print(f"aqta-verify-receipt: {flag} applies only to --profile pq-record", file=sys.stderr)
+            return 2
+    if pq_record_profile and (args.integrity_only or args.no_strict):
+        print("aqta-verify-receipt: --profile pq-record needs --key and takes no --integrity-only or --no-strict",
+              file=sys.stderr)
+        return 2
+    if args.require_pq and args.allow_classical:
+        print("aqta-verify-receipt: use --require-pq or --allow-classical, not both", file=sys.stderr)
+        return 2
+    if pq_record_profile and args.pretty:
+        print("aqta-verify-receipt: --pretty is not available for --profile pq-record; use the default line or --json",
+              file=sys.stderr)
         return 2
     chain_profile = args.profile == "chain"
     for flag, value, owner in (("--review-from", args.review_from, "complete"), ("--review-to", args.review_to, "complete"),
@@ -598,6 +646,36 @@ def main(argv: list[str] | None = None) -> int:
     if not isinstance(receipt, dict):
         print("aqta-verify-receipt: receipt must be a JSON object", file=sys.stderr)
         return 2
+
+    if pq_record_profile:
+        companion = None
+        if args.pq_sidecar is not None:
+            try:
+                with open(args.pq_sidecar, "rb") as fh:
+                    text = fh.read().decode("utf-8")
+                if too_deep(text):
+                    raise ValueError("too deeply nested")
+                companion = json.loads(text, object_pairs_hook=_no_duplicate_names,
+                                       parse_constant=_no_json5_constants)
+            except (OSError, ValueError, RecursionError):
+                print("aqta-verify-receipt: cannot read the --pq-sidecar file as a PQ-RECORD-v1 companion "
+                      "(UTF-8 JSON, no duplicate member names, not too deeply nested)", file=sys.stderr)
+                return 2
+        res = verify_pq_record(
+            receipt, companion, trusted_public_key=args.key, trusted_pq_public_key=args.pq_key,
+            receipt_profile="ATTESTATION-v1" if args.receipt_profile is None else args.receipt_profile,
+            pq_algorithm="ML-DSA-65" if args.pq_algorithm is None else args.pq_algorithm,
+            allow_classical=args.allow_classical and not args.require_pq,
+        )
+        if not args.quiet:
+            if args.json:
+                print(json_line({"verdict": res.verdict, "profile": "pq-record", "ed25519": res.ed25519,
+                                 "pq": res.pq, "reason": res.reason}))
+            else:
+                # The reason can carry record-controlled text from the base verifier; never print it raw.
+                reason = "" if res.reason is None else _safe_text(res.reason) + "; "
+                print(f"{res.verdict} pq-record ({reason}ed25519 {res.ed25519}, post-quantum {res.pq})")
+        return {"QUANTUM_READY": 0, "CLASSICAL_ONLY": 3, "INVALID": 1}[res.verdict]
 
     if args.profile in ("complete", "witnessed"):
         def keys(v):

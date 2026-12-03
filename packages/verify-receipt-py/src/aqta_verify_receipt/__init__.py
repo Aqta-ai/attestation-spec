@@ -84,3 +84,15 @@ from .complete import (  # noqa: E402,F401
     verify_complete,
 )
 from .witnessed import check_witness_record, statement_hash, verify_witnessed  # noqa: E402,F401
+
+# The pq-record profile (spec/PQ-RECORD-v1.md, DRAFT; 1.5.0): a receipt's
+# Ed25519 signature AND an ML-DSA-65 or ML-DSA-87 signature in a detached
+# PQ-RECORD-v1 companion. Explicit opt-in: call verify_pq_record.
+from .pq_record import (  # noqa: E402,F401
+    PQ_ALGORITHMS,
+    PqRecordResult,
+    pq_record_key_id,
+    pq_record_message,
+    receipt_digest,
+    verify_pq_record,
+)
