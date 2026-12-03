@@ -170,7 +170,8 @@ Pinning is required by default. Without `--key`, pass `--integrity-only`
 
 ## Dependencies
 
-`cryptography` (>= 42) for constant-time Ed25519. Nothing else.
+`cryptography` (>= 47): constant-time Ed25519, and ML-DSA for the `pq-record`
+profile (47.0.0 is the first release with ML-DSA). Nothing else.
 
 ## Chain profile (draft)
 
@@ -192,6 +193,36 @@ Opt-in only: nothing selects this profile from a record's shape. The two
 separately written verifiers, this one and the TypeScript one, must return the
 same verdict and reason on every vector in
 [`test-vectors/chain/`](https://github.com/Aqta-ai/attestation-spec/tree/main/test-vectors/chain).
+
+## Post-quantum companions: the `pq-record` profile (draft, 1.5.0)
+
+PQ-RECORD-v1 is a **draft specification, not frozen**. A companion is a small
+detached JSON record carrying an ML-DSA-65 or ML-DSA-87 signature (FIPS 204,
+pure, empty context) over SHA-256 of a receipt's or action record's canonical
+JSON, Ed25519 signature included. The record itself is unchanged. Under the
+profile both signatures must verify: a valid ML-DSA signature never rescues a
+failed Ed25519 check, and a missing companion is `INVALID` unless you pass
+`--allow-classical`.
+
+```bash
+aqta-verify-receipt record.json --profile pq-record --key <Ed25519 key> \
+  --pq-key <ML-DSA key> --pq-sidecar companion.json --receipt-profile ACTION-v1
+```
+
+Exit 0 `QUANTUM_READY`, 1 `INVALID`, 3 `CLASSICAL_ONLY` (only with
+`--allow-classical`), 2 usage or IO. `--pq-algorithm` names the algorithm your
+key is pinned for (`ML-DSA-65`, the default, or `ML-DSA-87`); the companion
+must declare the same one, and lengths are checked against it, never used to
+guess it. `--require-pq` states the default explicitly. Seal's ML-DSA-65 key is
+published at `https://api.aqta.ai/v1/attestation/pq-record-public-key`. Without
+`--profile pq-record`, every one of these flags is refused and nothing changes
+from 1.4.x.
+
+ML-DSA comes from pyca/cryptography (47.0.0 or later, the first release with
+ML-DSA). Library: `from aqta_verify_receipt import verify_pq_record`, then
+`verify_pq_record(record, companion, trusted_public_key=..., trusted_pq_public_key=..., receipt_profile="ACTION-v1", pq_algorithm="ML-DSA-65")`.
+Specification: [spec/PQ-RECORD-v1.md](https://github.com/Aqta-ai/attestation-spec/blob/main/spec/PQ-RECORD-v1.md).
+Vectors: [`test-vectors/pq-record/`](https://github.com/Aqta-ai/attestation-spec/tree/main/test-vectors/pq-record).
 
 ## Transparency proofs
 

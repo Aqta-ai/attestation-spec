@@ -87,6 +87,22 @@ Specifications: [spec/GRANT-v1.md](./spec/GRANT-v1.md),
 [spec/USE-v1.md](./spec/USE-v1.md). Vectors:
 [test-vectors/chain/](./test-vectors/chain/).
 
+**Draft: PQ-RECORD-v1 and the `pq-record` profile (1.5.0).** A detached
+companion carries an ML-DSA-65 or ML-DSA-87 signature (FIPS 204) over SHA-256
+of a receipt's or action record's canonical JSON, Ed25519 signature included,
+so the record is unchanged. Under the profile both signatures must verify; a
+missing companion is `INVALID` unless `--allow-classical` is passed. The
+companion adds to Ed25519 verification and never replaces it. Draft, not frozen:
+
+```bash
+npx aqta-verify-receipt record.json --profile pq-record --key <Ed25519 key> \
+  --pq-key <ML-DSA key> --pq-sidecar companion.json --receipt-profile ACTION-v1
+# exit 0 QUANTUM_READY, 1 INVALID, 3 CLASSICAL_ONLY, 2 usage or IO
+```
+
+Specification: [spec/PQ-RECORD-v1.md](./spec/PQ-RECORD-v1.md). Vectors:
+[test-vectors/pq-record/](./test-vectors/pq-record/).
+
 Anyone with the issuer's published public key can verify either offline.
 
 This repo is the **formats**, two **reference verifiers**, stand-alone
@@ -159,6 +175,7 @@ published key above to bind it to the issuer.
 | [spec/ATTESTATION-v1.md](./spec/ATTESTATION-v1.md) | Wire format (CC-BY-4.0) |
 | [spec/ACTION-v1.md](./spec/ACTION-v1.md) | Agent action records (frozen) |
 | [spec/GRANT-v1.md](./spec/GRANT-v1.md), [spec/USE-v1.md](./spec/USE-v1.md) | Approvals, uses and the `chain` profile (DRAFT, not frozen) |
+| [spec/PQ-RECORD-v1.md](./spec/PQ-RECORD-v1.md) | ML-DSA companions and the `pq-record` profile (DRAFT, not frozen) |
 | [packages/verify-receipt-py](./packages/verify-receipt-py) | Python verifier ([PyPI](https://pypi.org/project/aqta-verify-receipt/)) |
 | [packages/verify-receipt](./packages/verify-receipt) | TypeScript verifier ([npm](https://www.npmjs.com/package/aqta-verify-receipt)) |
 | [examples/](./examples) | Reference issuer and sample receipt |
@@ -182,6 +199,7 @@ pytest packages/verify-receipt-py/tests/ -q
 node scripts/make-interop-fixture.mjs
 node scripts/transparency-interop-sweep.mjs
 node scripts/chain-interop-sweep.mjs
+node scripts/pq-record-interop-sweep.mjs
 ```
 
 ## Cross-language pitfalls
@@ -201,7 +219,7 @@ pinned by a vector:
 
 Every class has vectors under [`test-vectors/`](./test-vectors/), and the sweeps in
 [`scripts/`](./scripts/) (`action-interop-sweep.mjs`, `bytes-interop-sweep.mjs`,
-`transparency-interop-sweep.mjs`, `chain-interop-sweep.mjs`, `differential-fuzz.mjs`) run both implementations over them in
+`transparency-interop-sweep.mjs`, `chain-interop-sweep.mjs`, `pq-record-interop-sweep.mjs`, `differential-fuzz.mjs`) run both implementations over them in
 CI and fail on any disagreement. If you write a third verifier, run it against the same vectors.
 
 ## Attribution
