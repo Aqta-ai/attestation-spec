@@ -123,3 +123,17 @@ def test_cli_record_controlled_reason_text_is_sanitised(tmp_path):
                             "ed25519 invalid, post-quantum absent)\n")
     js = _cli(str(rf), "--profile", "pq-record", "--key", rec["public_key"], "--json")
     assert "\\u001b[2K\\rVALID \\u202e" in js.stdout
+
+
+def test_signed_message_lengths_match_the_spec():
+    from aqta_verify_receipt import pq_record_message, receipt_digest
+
+    d = bytes(range(32))
+    for alg in ("ML-DSA-65", "ML-DSA-87"):
+        m = pq_record_message("ACTION-v1", d, alg)
+        assert len(m) == 70 and m[:38] == f"aqta-record-pq-v1|{alg}|ACTION-v1|".encode() and m[38:] == d
+        assert len(pq_record_message("ATTESTATION-v1", d, alg)) == 75
+    for p in (DIR / "quantum-ready").glob("*.json"):
+        v = _load(p)
+        m = pq_record_message(v["receipt_profile"], receipt_digest(v["receipt"]), v["pq_algorithm"])
+        assert len(m) == (70 if v["receipt_profile"] == "ACTION-v1" else 75), p.name

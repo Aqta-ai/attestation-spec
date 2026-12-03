@@ -66,8 +66,10 @@ and this package's digest are the same 32 bytes.
     M = "aqta-record-pq-v1|" || ASCII(pq_algorithm) || "|" || ASCII(receipt_profile) || "|"
         || SHA-256(canonical record)            (the 32 raw digest bytes, not hex)
 
-For ML-DSA-65 over an ACTION-v1 record, M is the 39 ASCII bytes `aqta-record-pq-v1|ML-DSA-65|ACTION-v1|` followed by
-32 digest bytes, 71 bytes in all.
+For ML-DSA-65 over an ACTION-v1 record, M is the 38 ASCII bytes `aqta-record-pq-v1|ML-DSA-65|ACTION-v1|` followed by
+32 digest bytes, 70 bytes in all. The same holds for ML-DSA-87 (`aqta-record-pq-v1|ML-DSA-87|ACTION-v1|`, 38 + 32 = 70
+bytes); over an ATTESTATION-v1 record the prefix is 43 bytes and M is 75 bytes. The conformance tests in both
+reference implementations pin these lengths.
 
 The signature is **pure ML-DSA** (FIPS 204 section 5.2, ML-DSA.Sign) with an **empty context string**, so the internal
 message is `0x00 || 0x00 || M`. Pre-hash ML-DSA (HashML-DSA) is not used. The signer may use the hedged or the
@@ -117,7 +119,7 @@ its own key id prefix and exact lengths; the record formats and this companion's
     pq_key_id = prefix(pq_algorithm) || lowercase hex of SHA-256(raw public key bytes), first 16 characters
 
 For ML-DSA-65 the prefix is `aqta-pqr-` (example: `aqta-pqr-724aa6a92bb28f9e`, the key published at
-`https://api.aqta.ai/v1/attestation/pq-record-public-key`); for ML-DSA-87 it is `aqta-pqr87-`. The raw public key is
+`https://api.aqta.ai/v1/attestation/pq-record-public-key`); for ML-DSA-87 it is `aqta-pqr87-` (example: `aqta-pqr87-1a0647797db0ee4a`). The raw public key is
 the FIPS 204 `pk` encoding (`rho || t1`), 1952 or 2592 bytes. The verifier computes the id from the **pinned** key
 and compares it with `pq_key_id` exactly, case included. The key id names a key; it is not a trust anchor, and a
 companion that names the pinned key id but was signed by another key fails on its signature.

@@ -170,3 +170,21 @@ test('CLI: record-controlled text in an Ed25519 reason is sanitised on the human
   const js = cli([rf, '--profile', 'pq-record', '--key', rec.public_key, '--json']);
   assert.ok(js.out.includes('\\u001b[2K\\rVALID \\u202e'));
 });
+
+test('the signed message has the exact documented lengths (spec section 3.1)', () => {
+  const d = new Uint8Array(32).map((_, i) => i);
+  for (const alg of ['ML-DSA-65', 'ML-DSA-87']) {
+    const act = pqRecordMessage('ACTION-v1', d, alg);
+    assert.equal(act.length, 70, alg);
+    assert.equal(Buffer.from(act.subarray(0, 38)).toString('ascii'), `aqta-record-pq-v1|${alg}|ACTION-v1|`);
+    assert.deepEqual(act.subarray(38), d);
+    assert.equal(pqRecordMessage('ATTESTATION-v1', d, alg).length, 75, alg);
+  }
+});
+
+test('every quantum-ready vector: the companion signs exactly 38 + 32 or 43 + 32 bytes', () => {
+  for (const [f, v] of load('quantum-ready')) {
+    const m = pqRecordMessage(v.receipt_profile, receiptDigest(v.receipt), v.pq_algorithm);
+    assert.equal(m.length, v.receipt_profile === 'ACTION-v1' ? 70 : 75, f);
+  }
+});
