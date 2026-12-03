@@ -155,7 +155,8 @@ Profile options
   --pq-key <key>         pq-record only: pin the post-quantum key
   --pq-sidecar <file>    pq-record only: the PQ-RECORD-v1 companion
   --pq-algorithm <name>  pq-record only: the algorithm --pq-key is pinned
-                         for, ML-DSA-65 (default) or ML-DSA-87
+                         for, ML-DSA-87 or ML-DSA-65; required with --pq-key
+                         or --pq-sidecar, never inferred
   --receipt-profile <p>  pq-record only: ATTESTATION-v1 (default) or
                          ACTION-v1
   --require-pq           pq-record only: a missing companion is INVALID
@@ -472,7 +473,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pq-sidecar", metavar="FILE", default=None,
                         help="pq-record profile only: the PQ-RECORD-v1 companion")
     parser.add_argument("--pq-algorithm", metavar="NAME", default=None,
-                        help="pq-record profile only: ML-DSA-65 (default) or ML-DSA-87")
+                        help="pq-record profile only: ML-DSA-87 or ML-DSA-65, required with --pq-key or --pq-sidecar")
     parser.add_argument("--receipt-profile", metavar="PROFILE", default=None,
                         help="pq-record profile only: ATTESTATION-v1 (default) or ACTION-v1")
     parser.add_argument("--require-pq", action="store_true",
@@ -550,6 +551,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.require_pq and args.allow_classical:
         print("aqta-verify-receipt: use --require-pq or --allow-classical, not both", file=sys.stderr)
+        return 2
+    if pq_record_profile and (args.pq_key is not None or args.pq_sidecar is not None) and args.pq_algorithm is None:
+        print("aqta-verify-receipt: --profile pq-record needs --pq-algorithm (ML-DSA-87 or ML-DSA-65) "
+              "with --pq-key or --pq-sidecar; the algorithm is never inferred", file=sys.stderr)
         return 2
     if pq_record_profile and args.pretty:
         print("aqta-verify-receipt: --pretty is not available for --profile pq-record; use the default line or --json",
@@ -664,7 +669,7 @@ def main(argv: list[str] | None = None) -> int:
         res = verify_pq_record(
             receipt, companion, trusted_public_key=args.key, trusted_pq_public_key=args.pq_key,
             receipt_profile="ATTESTATION-v1" if args.receipt_profile is None else args.receipt_profile,
-            pq_algorithm="ML-DSA-65" if args.pq_algorithm is None else args.pq_algorithm,
+            pq_algorithm=args.pq_algorithm,
             allow_classical=args.allow_classical and not args.require_pq,
         )
         if not args.quiet:

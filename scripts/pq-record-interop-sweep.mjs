@@ -194,14 +194,21 @@ console.log(`  ${mustFail} probes change a bound member, a pin or an option; non
 
 const tmp = mkdtempSync(join(tmpdir(), 'pq-record-sweep-'));
 let cliAgree = 0;
+let noAlg = 0;
 const EXIT = { QUANTUM_READY: 0, INVALID: 1, CLASSICAL_ONLY: 3 };
 for (const [label, v] of vectors) {
   if (!isObj(v.receipt) || typeof v.trusted_public_key !== 'string') continue; // the CLIs refuse these with exit 2 by design
+  if (v.pq_algorithm === null && (v.pq_record !== null || v.trusted_pq_public_key !== null)) {
+    // No pinned algorithm with a key or companion: both CLIs refuse with exit 2 (never inferred).
+    noAlg++;
+    continue;
+  }
   const rf = join(tmp, 'receipt.json');
   const sf = join(tmp, 'pq-record.json');
   writeFileSync(rf, JSON.stringify(v.receipt));
   const flags = ['--profile', 'pq-record', '--json', '--key', v.trusted_public_key,
-    '--receipt-profile', v.receipt_profile, '--pq-algorithm', v.pq_algorithm];
+    '--receipt-profile', v.receipt_profile];
+  if (v.pq_algorithm !== null) flags.push('--pq-algorithm', v.pq_algorithm);
   if (v.trusted_pq_public_key !== null) flags.push('--pq-key', v.trusted_pq_public_key);
   if (v.pq_record !== null) {
     writeFileSync(sf, JSON.stringify(v.pq_record));
@@ -228,7 +235,7 @@ for (const [label, v] of vectors) {
   }
 }
 rmSync(tmp, { recursive: true, force: true });
-const cliTotal = vectors.filter(([, v]) => isObj(v.receipt) && typeof v.trusted_public_key === 'string').length;
+const cliTotal = vectors.filter(([, v]) => isObj(v.receipt) && typeof v.trusted_public_key === 'string').length - noAlg;
 console.log(`  CLI: ${cliAgree}/${cliTotal} vectors give the same exit code and byte-identical --json and default output from both CLIs`);
 
 console.log(`\n${jobs.length} cases (${vectors.length} vectors + ${jobs.length - vectors.length} probes): `

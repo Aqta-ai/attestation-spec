@@ -206,15 +206,19 @@ failed Ed25519 check, and a missing companion is `INVALID` unless you pass
 
 ```bash
 aqta-verify-receipt record.json --profile pq-record --key <Ed25519 key> \
-  --pq-key <ML-DSA key> --pq-sidecar companion.json --receipt-profile ACTION-v1
+  --pq-key <ML-DSA key> --pq-algorithm ML-DSA-87 --pq-sidecar companion.json \
+  --receipt-profile ACTION-v1
 ```
 
 Exit 0 `QUANTUM_READY`, 1 `INVALID`, 3 `CLASSICAL_ONLY` (only with
 `--allow-classical`), 2 usage or IO. `--pq-algorithm` names the algorithm your
-key is pinned for (`ML-DSA-65`, the default, or `ML-DSA-87`); the companion
-must declare the same one, and lengths are checked against it, never used to
-guess it. `--require-pq` states the default explicitly. Seal's ML-DSA-65 key is
-published at `https://api.aqta.ai/v1/attestation/pq-record-public-key`. Without
+key is pinned for (`ML-DSA-87` or `ML-DSA-65`) and is required with `--pq-key`
+or `--pq-sidecar`: there is no default, and the algorithm is never inferred.
+The companion must declare the same one, and lengths are checked against it.
+`--require-pq` states the default for a missing companion explicitly. Seal's
+current key (ML-DSA-87 since 3 December 2026) is published at
+`https://api.aqta.ai/v1/attestation/pq-record-public-key`, every key with its
+validity window at `https://api.aqta.ai/v1/attestation/pq-record-keys`. Without
 `--profile pq-record`, every one of these flags is refused and nothing changes
 from 1.4.x.
 

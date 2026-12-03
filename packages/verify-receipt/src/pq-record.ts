@@ -28,7 +28,6 @@ import { isCanonicalB64url, B64URL_STRICT } from './b64url';
 
 export const PQ_RECORD_VERSION = 'pq-record-1';
 export const PQ_RECORD_PREFIX = 'aqta-record-pq-v1|';
-export const DEFAULT_PQ_RECORD_ALGORITHM = 'ML-DSA-65';
 export const RECEIPT_PROFILES = ['ATTESTATION-v1', 'ACTION-v1'] as const;
 export type ReceiptProfile = (typeof RECEIPT_PROFILES)[number];
 export const PQ_RECORD_MEMBERS = ['v', 'receipt_profile', 'receipt_sha256', 'pq_algorithm', 'pq_key_id', 'pq_signature'] as const;
@@ -47,7 +46,10 @@ export interface PqRecordOptions {
   trustedPqPublicKey?: unknown;
   /** ATTESTATION-v1 (default) or ACTION-v1. */
   receiptProfile?: unknown;
-  /** The algorithm the post-quantum key is pinned for: ML-DSA-65 (default) or ML-DSA-87. */
+  /**
+   * The algorithm the post-quantum key is pinned for: ML-DSA-65 or ML-DSA-87. No default: a companion
+   * checked without it is INVALID (no pinned post-quantum algorithm). Never inferred from a length.
+   */
   pqAlgorithm?: unknown;
   /** A missing companion is CLASSICAL_ONLY instead of INVALID. Never makes anything QUANTUM_READY. */
   allowClassical?: boolean;
@@ -93,7 +95,7 @@ function b64urlProblem(value: unknown): string | null {
 const fromB64url = (s: string): Uint8Array => new Uint8Array(Buffer.from(s, 'base64url'));
 
 /** The algorithm's key id prefix followed by the first 16 hex characters of SHA-256 over the raw public key. */
-export function pqRecordKeyId(publicKey: Uint8Array, algorithm = DEFAULT_PQ_RECORD_ALGORITHM): string {
+export function pqRecordKeyId(publicKey: Uint8Array, algorithm: string): string {
   const alg = PQ_RECORD_ALGORITHMS[algorithm];
   if (alg === undefined) throw new Error('unsupported post-quantum algorithm');
   return alg.keyIdPrefix + createHash('sha256').update(publicKey).digest('hex').slice(0, 16);
@@ -106,16 +108,18 @@ export function receiptDigest(receipt: unknown): Uint8Array {
 }
 
 /** The exact bytes the companion signs. */
-export function pqRecordMessage(receiptProfile: string, digest: Uint8Array, algorithm = DEFAULT_PQ_RECORD_ALGORITHM): Uint8Array {
+export function pqRecordMessage(receiptProfile: string, digest: Uint8Array, algorithm: string): Uint8Array {
   return new Uint8Array(Buffer.concat([
     Buffer.from(`${PQ_RECORD_PREFIX}${algorithm}|${receiptProfile}|`, 'ascii'),
     Buffer.from(digest),
   ]));
 }
 
-function checkPq(receipt: Record<string, unknown>, companion: unknown, profile: string, pinned: unknown, pinnedAlg: string):
+function checkPq(receipt: Record<string, unknown>, companion: unknown, profile: string, pinned: unknown, pinnedAlg: string | null):
   ['valid' | 'invalid' | 'absent', string | null] {
   if (companion === undefined || companion === null) return ['absent', null];
+  // No default algorithm: the caller names the one its key is pinned for, never inferred.
+  if (pinnedAlg === null) return ['invalid', 'no pinned post-quantum algorithm'];
   if (typeof companion !== 'object' || Array.isArray(companion)) return ['invalid', 'pq-record must be a JSON object'];
   const s = companion as Record<string, unknown>;
   const keys = Object.keys(s);
@@ -169,8 +173,8 @@ export function verifyPqRecord(receipt: unknown, pqRecord: unknown, opts: PqReco
   if (typeof profile !== 'string' || !(RECEIPT_PROFILES as readonly string[]).includes(profile)) {
     return { verdict: 'INVALID', ed25519: 'not_checked', pq: 'not_checked', reason: 'unsupported receipt profile' };
   }
-  const pinnedAlg = opts.pqAlgorithm === undefined ? DEFAULT_PQ_RECORD_ALGORITHM : opts.pqAlgorithm;
-  if (!isAlg(pinnedAlg)) {
+  const pinnedAlg = opts.pqAlgorithm === undefined || opts.pqAlgorithm === null ? null : opts.pqAlgorithm;
+  if (pinnedAlg !== null && !isAlg(pinnedAlg)) {
     return { verdict: 'INVALID', ed25519: 'not_checked', pq: 'not_checked', reason: 'unsupported pinned post-quantum algorithm' };
   }
   if (typeof receipt !== 'object' || receipt === null || Array.isArray(receipt)) {

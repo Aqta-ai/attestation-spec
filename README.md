@@ -96,7 +96,8 @@ companion adds to Ed25519 verification and never replaces it. Draft, not frozen:
 
 ```bash
 npx aqta-verify-receipt record.json --profile pq-record --key <Ed25519 key> \
-  --pq-key <ML-DSA key> --pq-sidecar companion.json --receipt-profile ACTION-v1
+  --pq-key <ML-DSA key> --pq-algorithm ML-DSA-87 --pq-sidecar companion.json \
+  --receipt-profile ACTION-v1
 # exit 0 QUANTUM_READY, 1 INVALID, 3 CLASSICAL_ONLY, 2 usage or IO
 ```
 

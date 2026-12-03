@@ -47,7 +47,6 @@ PQ_ALGORITHMS = {
     "ML-DSA-65": ("aqta-pqr-", 1952, 3309),
     "ML-DSA-87": ("aqta-pqr87-", 2592, 4627),
 }
-DEFAULT_PQ_ALGORITHM = "ML-DSA-65"
 RECEIPT_PROFILES = ("ATTESTATION-v1", "ACTION-v1")
 PQ_RECORD_MEMBERS = ("v", "receipt_profile", "receipt_sha256", "pq_algorithm", "pq_key_id", "pq_signature")
 
@@ -90,7 +89,7 @@ def _b64d(value: str) -> bytes:
     return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
 
 
-def pq_record_key_id(public_key: bytes, algorithm: str = DEFAULT_PQ_ALGORITHM) -> str:
+def pq_record_key_id(public_key: bytes, algorithm: str) -> str:
     """The algorithm's key id prefix followed by the first 16 hex characters of SHA-256 over the raw key."""
     if algorithm not in PQ_ALGORITHMS:
         raise ValueError("unsupported post-quantum algorithm")
@@ -102,14 +101,17 @@ def receipt_digest(receipt: Any) -> bytes:
     return hashlib.sha256(_canonical_bytes(receipt)).digest()
 
 
-def pq_record_message(receipt_profile: str, digest: bytes, algorithm: str = DEFAULT_PQ_ALGORITHM) -> bytes:
+def pq_record_message(receipt_profile: str, digest: bytes, algorithm: str) -> bytes:
     """The exact bytes the companion signs."""
     return PQ_PREFIX + algorithm.encode("ascii") + b"|" + receipt_profile.encode("ascii") + b"|" + digest
 
 
-def _check_pq(receipt: dict, companion: Any, profile: str, pinned: Any, pinned_alg: str) -> tuple:
+def _check_pq(receipt: dict, companion: Any, profile: str, pinned: Any, pinned_alg: Optional[str]) -> tuple:
     if companion is None:
         return "absent", None
+    # No default algorithm: the caller names the one its key is pinned for, never inferred.
+    if pinned_alg is None:
+        return "invalid", "no pinned post-quantum algorithm"
     if not isinstance(companion, dict):
         return "invalid", "pq-record must be a JSON object"
     if len(companion) != len(PQ_RECORD_MEMBERS) or set(companion.keys()) != set(PQ_RECORD_MEMBERS):
@@ -169,7 +171,7 @@ def verify_pq_record(
     trusted_public_key: Any,
     trusted_pq_public_key: Any = None,
     receipt_profile: Any = "ATTESTATION-v1",
-    pq_algorithm: Any = DEFAULT_PQ_ALGORITHM,
+    pq_algorithm: Any = None,
     allow_classical: bool = False,
 ) -> PqRecordResult:
     """Verify a receipt and its PQ-RECORD-v1 companion under the pq-record profile.
@@ -177,13 +179,15 @@ def verify_pq_record(
     ``trusted_public_key`` is the pinned Ed25519 issuer key,
     ``trusted_pq_public_key`` the pinned post-quantum key (base64url) and
     ``pq_algorithm`` the algorithm that key is pinned for: ``ML-DSA-65``
-    (default, 1952-byte key) or ``ML-DSA-87`` (2592-byte key). ``pq_record``
+    (1952-byte key) or ``ML-DSA-87`` (2592-byte key). There is no default: a
+    companion checked without it is INVALID, and the algorithm is never
+    inferred from a length. ``pq_record``
     is the companion, or None when there is none. Keys embedded in either
     record are never trusted on their own.
     """
     if not isinstance(receipt_profile, str) or receipt_profile not in RECEIPT_PROFILES:
         return PqRecordResult("INVALID", "not_checked", "not_checked", "unsupported receipt profile")
-    if not isinstance(pq_algorithm, str) or pq_algorithm not in PQ_ALGORITHMS:
+    if pq_algorithm is not None and (not isinstance(pq_algorithm, str) or pq_algorithm not in PQ_ALGORITHMS):
         return PqRecordResult("INVALID", "not_checked", "not_checked", "unsupported pinned post-quantum algorithm")
     if not isinstance(receipt, dict):
         return PqRecordResult("INVALID", "not_checked", "not_checked", "receipt must be a JSON object")

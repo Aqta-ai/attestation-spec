@@ -130,7 +130,8 @@ Profile options
   --pq-key <key>         pq-record only: pin the post-quantum key
   --pq-sidecar <file>    pq-record only: the PQ-RECORD-v1 companion
   --pq-algorithm <name>  pq-record only: the algorithm --pq-key is pinned
-                         for, ML-DSA-65 (default) or ML-DSA-87
+                         for, ML-DSA-87 or ML-DSA-65; required with --pq-key
+                         or --pq-sidecar, never inferred
   --receipt-profile <p>  pq-record only: ATTESTATION-v1 (default) or
                          ACTION-v1
   --require-pq           pq-record only: a missing companion is INVALID
@@ -515,6 +516,11 @@ function main(): void {
     process.stderr.write('aqta-verify-receipt: use --require-pq or --allow-classical, not both\n');
     process.exit(2);
   }
+  if (pqRecordProfile && (pqKey !== undefined || pqSidecar !== undefined) && pqAlgorithm === undefined) {
+    process.stderr.write('aqta-verify-receipt: --profile pq-record needs --pq-algorithm (ML-DSA-87 or ML-DSA-65) '
+      + 'with --pq-key or --pq-sidecar; the algorithm is never inferred\n');
+    process.exit(2);
+  }
   if (pqRecordProfile && pretty) {
     process.stderr.write('aqta-verify-receipt: --pretty is not available for --profile pq-record; use the default line or --json\n');
     process.exit(2);
@@ -624,7 +630,7 @@ function main(): void {
     }
     const res = verifyPqRecord(receipt, companion, {
       trustedPublicKey: trustedKey, trustedPqPublicKey: pqKey ?? null,
-      receiptProfile: receiptProfile ?? 'ATTESTATION-v1', pqAlgorithm: pqAlgorithm ?? 'ML-DSA-65',
+      receiptProfile: receiptProfile ?? 'ATTESTATION-v1', pqAlgorithm: pqAlgorithm ?? null,
       allowClassical: allowClassical && !requirePq,
     });
     if (!quiet) {

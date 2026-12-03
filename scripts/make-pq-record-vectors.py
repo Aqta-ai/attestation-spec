@@ -365,6 +365,16 @@ def main():
                     ("empty", "")):
         inv(f"pq-algorithm-{name}", f"pq_algorithm spelled {a!r}: not an algorithm this profile defines.", att,
             alg_label(a), ML("unsupported pq_algorithm"))
+    inv("alg-not-pinned",
+        "A genuine ML-DSA-87 companion, but the caller named no pinned algorithm: there is no default, and the "
+        "algorithm is never inferred from the companion or from a length.", att, good87,
+        ML("no pinned post-quantum algorithm"), alg=None, pq_pin=KEY87.pin)
+    inv("alg-not-pinned-ml65", "The same for a genuine ML-DSA-65 companion.", att, good,
+        ML("no pinned post-quantum algorithm"), alg=None, pq_pin=KEY65.pin)
+    write("classical-only", "no-companion-no-pq-pin-allowed",
+          "No companion, no post-quantum key or algorithm pinned, classical explicitly allowed.", att, None,
+          E("CLASSICAL_ONLY", "valid", "absent", "no post-quantum signature; classical only"), alg=None, pq_pin=None,
+          allow=True)
     inv("alg-pinned-unknown", "The relying party names an algorithm this profile does not define.", att, good,
         E("INVALID", "not_checked", "not_checked", "unsupported pinned post-quantum algorithm"), alg="ML-DSA-44",
         pq_pin=KEY65.pin)

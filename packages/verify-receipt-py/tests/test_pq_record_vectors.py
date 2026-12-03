@@ -69,11 +69,24 @@ def test_both_parameter_sets_and_profiles_refusals_included():
     assert {"ALLOWED", "BLOCKED"} <= {v["receipt"]["outcome"] for v in qr}
 
 
-def test_algorithm_never_guessed_from_length():
+def test_no_default_algorithm_never_guessed():
+    for name in ("ml87-attestation-001-allowed.json", "attestation-001-allowed.json"):
+        v = _load(DIR / "quantum-ready" / name)
+        r = verify_pq_record(v["receipt"], v["pq_record"], trusted_public_key=v["trusted_public_key"],
+                             trusted_pq_public_key=v["trusted_pq_public_key"])
+        assert r.reason == "post-quantum: no pinned post-quantum algorithm", name
+        other = "ML-DSA-65" if v["pq_algorithm"] == "ML-DSA-87" else "ML-DSA-87"
+        w = verify_pq_record(v["receipt"], v["pq_record"], trusted_public_key=v["trusted_public_key"],
+                             trusted_pq_public_key=v["trusted_pq_public_key"], pq_algorithm=other)
+        assert w.reason == "post-quantum: pq_algorithm does not match the pinned post-quantum algorithm", name
+
+
+def test_cli_pq_key_without_algorithm_is_usage_error():
     v = _load(DIR / "quantum-ready" / "ml87-attestation-001-allowed.json")
-    r = verify_pq_record(v["receipt"], v["pq_record"], trusted_public_key=v["trusted_public_key"],
-                         trusted_pq_public_key=v["trusted_pq_public_key"])
-    assert r.reason == "post-quantum: pq_algorithm does not match the pinned post-quantum algorithm"
+    rf = _REPO_ROOT / "test-vectors" / "valid" / "001-allowed.json"
+    r = _cli(str(rf), "--profile", "pq-record", "--key", v["trusted_public_key"], "--pq-key",
+             v["trusted_pq_public_key"])
+    assert r.returncode == 2 and "needs --pq-algorithm" in r.stderr
 
 
 def _acvp():
@@ -137,3 +150,18 @@ def test_signed_message_lengths_match_the_spec():
         v = _load(p)
         m = pq_record_message(v["receipt_profile"], receipt_digest(v["receipt"]), v["pq_algorithm"])
         assert len(m) == (70 if v["receipt_profile"] == "ACTION-v1" else 75), p.name
+
+
+def test_published_key_ids_derive_under_declared_algorithm():
+    import base64
+
+    from aqta_verify_receipt import PQ_ALGORITHMS, pq_record_key_id
+
+    d = _load(DIR / "published-keys.json")
+    assert any(k["algorithm"] == "ML-DSA-87" for k in d["keys"])
+    for k in d["keys"]:
+        pk = base64.urlsafe_b64decode(k["public_key"] + "=" * (-len(k["public_key"]) % 4))
+        assert len(pk) == PQ_ALGORITHMS[k["algorithm"]][1]
+        assert pq_record_key_id(pk, k["algorithm"]) == k["key_id"]
+        other = "ML-DSA-65" if k["algorithm"] == "ML-DSA-87" else "ML-DSA-87"
+        assert pq_record_key_id(pk, other) != k["key_id"]

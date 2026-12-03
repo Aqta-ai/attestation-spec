@@ -15,7 +15,7 @@ import * as nodeCrypto from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { verifyPqRecord, receiptDigest, pqRecordMessage, PQ_RECORD_ALGORITHMS } from './pq-record.js';
+import { verifyPqRecord, receiptDigest, pqRecordMessage, pqRecordKeyId, PQ_RECORD_ALGORITHMS } from './pq-record.js';
 
 const ROOT = join(__dirname, '..', '..', '..');
 const DIR = join(ROOT, 'test-vectors', 'pq-record');
@@ -65,16 +65,31 @@ test('both parameter sets and both receipt profiles, refusals included, are quan
 
 test('the profile is never inferred: a companion with no pinned post-quantum key is INVALID', () => {
   const [, v] = load('quantum-ready').find(([f]) => f === 'attestation-001-allowed.json')!;
-  const r = verifyPqRecord(v.receipt, v.pq_record, { trustedPublicKey: v.trusted_public_key });
+  const r = verifyPqRecord(v.receipt, v.pq_record, { trustedPublicKey: v.trusted_public_key, pqAlgorithm: 'ML-DSA-65' });
   assert.equal(r.verdict, 'INVALID');
   assert.equal(r.reason, 'post-quantum: no pinned post-quantum key');
 });
 
-test('the algorithm is never guessed from a length: an ML-DSA-87 pair under the default pin is INVALID', () => {
+test('no default algorithm, never guessed: a genuine pair with no pinned algorithm is INVALID', () => {
+  for (const name of ['ml87-attestation-001-allowed.json', 'attestation-001-allowed.json']) {
+    const [, v] = load('quantum-ready').find(([f]) => f === name)!;
+    const r = verifyPqRecord(v.receipt, v.pq_record, { trustedPublicKey: v.trusted_public_key,
+      trustedPqPublicKey: v.trusted_pq_public_key });
+    assert.equal(r.reason, 'post-quantum: no pinned post-quantum algorithm', name);
+    const other = v.pq_algorithm === 'ML-DSA-87' ? 'ML-DSA-65' : 'ML-DSA-87';
+    const w = verifyPqRecord(v.receipt, v.pq_record, { trustedPublicKey: v.trusted_public_key,
+      trustedPqPublicKey: v.trusted_pq_public_key, pqAlgorithm: other });
+    assert.equal(w.reason, 'post-quantum: pq_algorithm does not match the pinned post-quantum algorithm', name);
+  }
+});
+
+test('CLI: --pq-key or --pq-sidecar without --pq-algorithm is a usage error', () => {
   const [, v] = load('quantum-ready').find(([f]) => f === 'ml87-attestation-001-allowed.json')!;
-  const r = verifyPqRecord(v.receipt, v.pq_record, { trustedPublicKey: v.trusted_public_key,
-    trustedPqPublicKey: v.trusted_pq_public_key });
-  assert.equal(r.reason, 'post-quantum: pq_algorithm does not match the pinned post-quantum algorithm');
+  const rf = join(ROOT, 'test-vectors', 'valid', '001-allowed.json');
+  const r = cli([rf, '--profile', 'pq-record', '--key', v.trusted_public_key as string,
+    '--pq-key', v.trusted_pq_public_key as string]);
+  assert.equal(r.code, 2);
+  assert.match(r.err, /needs --pq-algorithm/);
 });
 
 test('ML-DSA library: NIST ACVP sigVer, external pure interface, ML-DSA-65 and ML-DSA-87', () => {
@@ -152,7 +167,7 @@ test('CLI: no raw control characters from a record reach the human line', () => 
   const [, v] = load('invalid').find(([f]) => f === 'companion-member-terminal-escape.json')!;
   const rf = join(ROOT, 'test-vectors', 'valid', '001-allowed.json');
   const r = cli([rf, '--profile', 'pq-record', '--key', v.trusted_public_key as string,
-    '--pq-key', v.trusted_pq_public_key as string]);
+    '--pq-key', v.trusted_pq_public_key as string, '--pq-algorithm', 'ML-DSA-65']);
   assert.equal(r.code, 1);
   assert.doesNotMatch(r.out, /\u001b/);
 });
@@ -186,5 +201,17 @@ test('every quantum-ready vector: the companion signs exactly 38 + 32 or 43 + 32
   for (const [f, v] of load('quantum-ready')) {
     const m = pqRecordMessage(v.receipt_profile, receiptDigest(v.receipt), v.pq_algorithm);
     assert.equal(m.length, v.receipt_profile === 'ACTION-v1' ? 70 : 75, f);
+  }
+});
+
+test('published Seal keys: each key id derives from its key under its declared algorithm only', () => {
+  const d = JSON.parse(readFileSync(join(DIR, 'published-keys.json'), 'utf8'));
+  assert.ok(d.keys.some((k: { algorithm: string }) => k.algorithm === 'ML-DSA-87'));
+  for (const k of d.keys) {
+    const pk = Buffer.from(k.public_key, 'base64url');
+    assert.equal(pk.length, PQ_RECORD_ALGORITHMS[k.algorithm].publicKeyBytes, k.key_id);
+    assert.equal(pqRecordKeyId(pk, k.algorithm), k.key_id);
+    const other = k.algorithm === 'ML-DSA-87' ? 'ML-DSA-65' : 'ML-DSA-87';
+    assert.notEqual(pqRecordKeyId(pk, other), k.key_id);
   }
 });

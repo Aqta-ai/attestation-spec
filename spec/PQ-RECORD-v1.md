@@ -107,7 +107,8 @@ not implement it and refuse a companion naming it (`unsupported pq_algorithm`); 
 result.
 
 **The algorithm is declared, never guessed.** The relying party pins a post-quantum key **for one algorithm** (CLI
-`--pq-algorithm`, default `ML-DSA-65`); the companion declares its algorithm in `pq_algorithm`, which is also inside
+`--pq-algorithm`, required whenever a post-quantum key or companion is given; there is **no default**, because an
+issuer's current algorithm changes over time and a stale default would silently mismatch); the companion declares its algorithm in `pq_algorithm`, which is also inside
 the signed bytes. The two MUST be equal. The pinned key's length and the signature's length are then checked
 against the declared algorithm's table entry. A length is never used to choose an algorithm: an ML-DSA-65 signature
 declared as ML-DSA-87 fails on its length, an ML-DSA-87 key pinned as ML-DSA-65 fails on its length, and an ML-DSA-44
@@ -118,8 +119,12 @@ its own key id prefix and exact lengths; the record formats and this companion's
 
     pq_key_id = prefix(pq_algorithm) || lowercase hex of SHA-256(raw public key bytes), first 16 characters
 
-For ML-DSA-65 the prefix is `aqta-pqr-` (example: `aqta-pqr-724aa6a92bb28f9e`, the key published at
-`https://api.aqta.ai/v1/attestation/pq-record-public-key`); for ML-DSA-87 it is `aqta-pqr87-` (example: `aqta-pqr87-1a0647797db0ee4a`). The raw public key is
+For ML-DSA-65 the prefix is `aqta-pqr-`; for ML-DSA-87 it is `aqta-pqr87-`. Seal publishes its current key at
+`https://api.aqta.ai/v1/attestation/pq-record-public-key` and every key with its validity window at
+`https://api.aqta.ai/v1/attestation/pq-record-keys`: on 4 December 2026 the current key was ML-DSA-87
+`aqta-pqr87-1a0647797db0ee4a`, and ML-DSA-65 `aqta-pqr-724aa6a92bb28f9e` was retired at 2026-12-03T23:06:10Z
+(companions it signed before then stay verifiable under it). `test-vectors/pq-record/published-keys.json` is a copy
+for the key id tests; pin from the endpoint. The raw public key is
 the FIPS 204 `pk` encoding (`rho || t1`), 1952 or 2592 bytes. The verifier computes the id from the **pinned** key
 and compares it with `pq_key_id` exactly, case included. The key id names a key; it is not a trust anchor, and a
 companion that names the pinned key id but was signed by another key fails on its signature.
@@ -130,7 +135,8 @@ pinned for one role is never silently accepted for another.
 ## 6. Verification: AND, never OR
 
 Inputs: the record; the companion or none; the pinned Ed25519 key; the pinned post-quantum key and the algorithm it
-is pinned for (default `ML-DSA-65`); the receipt profile (default `ATTESTATION-v1`); and whether classical records
+is pinned for (no default: with a companion present and no pinned algorithm the result is INVALID,
+`no pinned post-quantum algorithm`); the receipt profile (default `ATTESTATION-v1`); and whether classical records
 are allowed (default no). The receipt profile and the algorithm are named by the caller; nothing is inferred from
 the shape of either record.
 
@@ -160,11 +166,11 @@ Refusals are records like any other: a BLOCKED or SUPPRESSED decision gets the s
 ### 6.1 Command line
 
     aqta-verify-receipt record.json --profile pq-record --key <ed25519 key> --pq-key <ML-DSA key>
-        --pq-sidecar companion.json [--pq-algorithm ML-DSA-65|ML-DSA-87]
+        --pq-sidecar companion.json --pq-algorithm ML-DSA-87|ML-DSA-65
         [--receipt-profile ATTESTATION-v1|ACTION-v1] [--require-pq | --allow-classical] [--json | -q]
 
 `--require-pq` states the default explicitly (a missing companion is INVALID); `--allow-classical` makes a missing
-companion `CLASSICAL_ONLY`; the two cannot be combined. Exit codes: 0 QUANTUM_READY, 1 INVALID, 3 CLASSICAL_ONLY,
+companion `CLASSICAL_ONLY`; the two cannot be combined. `--pq-key` or `--pq-sidecar` without `--pq-algorithm` is a usage error (exit 2). Exit codes: 0 QUANTUM_READY, 1 INVALID, 3 CLASSICAL_ONLY,
 2 usage or I/O (including a companion file that is not UTF-8 JSON or repeats a member name). `--pretty` is not
 offered for this profile in 1.5.0.
 
