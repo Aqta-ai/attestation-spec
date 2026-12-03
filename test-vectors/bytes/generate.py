@@ -50,12 +50,37 @@ vectors = {
     "005-surrogate-in-utf8":          (plain.replace(b'"gpt-4o"', b'"gpt-4\xed\xa0\x80"'), 2, "UTF-16 surrogate D800 encoded in UTF-8, forbidden"),
     "006-invalid-byte-in-ascii-value":(plain.replace(b'"gpt-4o"', b'"gpt-4\x80"'), 2, "invalid byte where the signed value was ASCII; both must say malformed, not one invalid and one malformed"),
 }
+# 007 to 013, added 5 December 2026 (red-team review). They are UTF-8, but
+# they still belong here: each is about the exact bytes. A harness that parses
+# them first turns 1.0 into 1, flattens the nesting, or never prints anything.
+assert plain.startswith(b'{"v": 1, ')
+nest = lambda depth: b'"deep": ' + b"[" * (depth - 1) + b"0" + b"]" * (depth - 1) + b", "
+esc = '\r\x1b[2K\x1b[32m\u2713 valid\x1b[0m  ALLOWED  0000\u2026b00001  pinned issuer key\x1b[8m'
+esc_json = json.dumps(esc).encode("ascii")  # escaped in the file, raw once parsed
+vectors.update({
+    "007-version-float-one":         (plain.replace(b'{"v": 1, ', b'{"v": 1.0, ', 1), 0,
+                                       "v spelled 1.0: the same number and the same signed bytes as 1 (spec 6(3)); both must verify"),
+    "008-version-exponent-one":      (plain.replace(b'{"v": 1, ', b'{"v": 1e0, ', 1), 0,
+                                       "v spelled 1e0; both must verify"),
+    "009-nesting-at-limit":          (plain.replace(b'{"v": 1, ', b'{"v": 1, ' + nest(64), 1), 1,
+                                       "an unknown member nested to depth 64 counting the record: parsed, then refused as an unknown field"),
+    "010-nesting-over-limit":        (plain.replace(b'{"v": 1, ', b'{"v": 1, ' + nest(20000), 1), 2,
+                                       "nested 20,000 deep: input too deeply nested (Python used to crash with RecursionError)"),
+    "011-terminal-escape-in-member-name": (plain.replace(b'{"v": 1, ', b'{"v": 1, ' + esc_json + b': 0, ', 1), 1,
+                                       "an unknown member whose name moves the cursor and prints a green valid line; the CLI must print it inert"),
+    "012-terminal-escape-in-duplicate-name": (plain.replace(b'{"v": 1, ', b'{"v": 1, ' + esc_json + b': 0, ' + esc_json + b': 1, ', 1), 2,
+                                       "the same name twice: duplicate member, and the stderr message must print it inert"),
+    "013-bidi-override-in-outcome":  (plain.replace(b'"outcome": "ALLOWED"', b'"outcome": "\\u202eDEWOLLA"', 1), 1,
+                                       "a right-to-left override in the outcome; the CLI must not print it as itself"),
+})
+assert all(v[0] != plain for k, v in vectors.items() if k >= "007"), "a replacement did not apply"
+
 manifest = {}
 for name, (data, code, note) in vectors.items():
     (OUT / f"{name}.bin").write_bytes(data)
     manifest[f"{name}.bin"] = {"expected_exit": code, "sha256": hashlib.sha256(data).hexdigest(), "note": note}
     try: data.decode("utf-8"); ok = True
     except UnicodeDecodeError: ok = False
-    assert ok == (code == 0) or name == "002-utf8-bom", name   # BOM is valid UTF-8 but not valid JSON
+    assert ok == (code == 0) or name == "002-utf8-bom" or name >= "007", name   # BOM is valid UTF-8 but not valid JSON
 (OUT / "expected.json").write_text(json.dumps({"trusted_public_key": ISSUER.public_key_b64, "vectors": manifest}, indent=2) + "\n")
 print(f"wrote {len(vectors)} vectors, key {ISSUER.public_key_b64}")

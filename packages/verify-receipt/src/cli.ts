@@ -21,6 +21,7 @@ import { verifyReceipt, AttestationReceipt, EnvelopeFormat } from './index';
 import { verifyChain } from './chain';
 import { verifyComplete } from './complete';
 import { verifyWitnessed } from './witnessed';
+import { jsonLine, termText, tooDeep } from './clitext';
 
 const PUB_KEY_HINT = 'https://api.aqta.ai/v1/attestation/public-key';
 
@@ -168,10 +169,16 @@ function compactLine(
   const utf8 = useUtf8();
   const ok = utf8 ? '✓' : '+';
   const no = utf8 ? '✕' : 'x';
+  // Every field here can come from the record, the reason included (it names
+  // unknown members, the outcome and the version), so all three are made safe
+  // before they reach the terminal.
+  const o = safeText(outcome);
+  const i = mid(safeText(id));
+  const d = safeText(trustOrReason);
   if (valid) {
-    return `${paint('32', `${ok} valid`)}  ${outcome}  ${mid(id)}  ${trustOrReason}`;
+    return `${paint('32', `${ok} valid`)}  ${o}  ${i}  ${d}`;
   }
-  return `${paint('31', `${no} invalid`)}  ${trustOrReason}  ${mid(id)}`;
+  return `${paint('31', `${no} invalid`)}  ${d}  ${i}`;
 }
 
 /*
@@ -216,22 +223,13 @@ function textWidth(s: string): number {
 
 /**
  * Receipt values are untrusted. Control characters (which could move the
- * cursor or recolour the terminal) and lone surrogates become '?', and so does
- * anything outside ASCII when the terminal is not UTF-8.
+ * cursor or recolour the terminal), bidirectional overrides and lone
+ * surrogates become '?', and so does anything outside ASCII when the terminal
+ * is not UTF-8. The rule itself lives in ./clitext.ts, shared with the
+ * one-line result and every stderr message.
  */
 function safeText(s: string): string {
-  const utf8 = useUtf8();
-  let out = '';
-  for (const ch of s) {
-    const cp = ch.codePointAt(0) as number;
-    const bad =
-      cp < 0x20 ||
-      (cp >= 0x7f && cp <= 0x9f) ||
-      (cp >= 0xd800 && cp <= 0xdfff) ||
-      (!utf8 && cp > 0x7e);
-    out += bad ? '?' : ch;
-  }
-  return out;
+  return termText(s, !useUtf8());
 }
 
 function fitText(s: string, width: number): string {
@@ -455,7 +453,7 @@ function main(): void {
   // The flag takes the wire tag ("action-1"), the library takes the profile
   // name ("ACTION-v1"); the mapping is fixed here and nowhere else.
   if (profile !== undefined && !['action-1', 'chain', 'complete', 'witnessed'].includes(profile)) {
-    process.stderr.write(`aqta-verify-receipt: unknown profile ${profile} (only: action-1, chain, complete, witnessed)\n`);
+    process.stderr.write(`aqta-verify-receipt: unknown profile ${safeText(profile)} (only: action-1, chain, complete, witnessed)\n`);
     process.exit(2);
   }
   for (const [flag, owner] of Object.entries(EXTRA_FLAGS)) {
@@ -497,12 +495,19 @@ function main(): void {
     raw = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch (err) {
     if (err instanceof TypeError) {
-      process.stderr.write(`aqta-verify-receipt: cannot read ${file === '-' ? 'stdin' : file}: not valid UTF-8\n`);
+      process.stderr.write(`aqta-verify-receipt: cannot read ${file === '-' ? 'stdin' : safeText(file)}: not valid UTF-8\n`);
       process.exit(2);
     }
     process.stderr.write(
-      `aqta-verify-receipt: cannot read ${file === '-' ? 'stdin' : file}\n`
+      `aqta-verify-receipt: cannot read ${file === '-' ? 'stdin' : safeText(file)}\n`
     );
+    process.exit(2);
+  }
+
+  // Checked before parsing, and in the same place in the Python CLI, so the two
+  // agree on every input the limit refuses (./clitext.ts).
+  if (tooDeep(raw)) {
+    process.stderr.write('aqta-verify-receipt: input too deeply nested\n');
     process.exit(2);
   }
 
@@ -532,7 +537,7 @@ function main(): void {
   const duplicate = findDuplicateMemberName(raw);
   if (duplicate !== null) {
     process.stderr.write(
-      `aqta-verify-receipt: duplicate member name: ${duplicate}\n`
+      `aqta-verify-receipt: duplicate member name: ${safeText(duplicate)}\n`
     );
     process.exit(2);
   }
@@ -554,9 +559,9 @@ function main(): void {
     }
     if (!quiet) {
       if (asJson) {
-        process.stdout.write(JSON.stringify({ verdict: res.verdict, profile, reason: res.reason }) + '\n');
+        process.stdout.write(jsonLine({ verdict: res.verdict, profile, reason: res.reason }) + '\n');
       } else {
-        process.stdout.write(`${res.verdict} ${profile}` + (res.reason ? ` (${res.reason})` : ', pinned issuer key') + '\n');
+        process.stdout.write(`${res.verdict} ${profile}` + (res.reason ? ` (${safeText(res.reason)})` : ', pinned issuer key') + '\n');
         if (pretty) {
           const rows: Row[] = profile === 'complete'
             ? [
@@ -581,9 +586,9 @@ function main(): void {
     const res = verifyChain(receipt, { trustedPublicKey: trustedKey, approverKeys: approvers });
     if (!quiet) {
       if (asJson) {
-        process.stdout.write(JSON.stringify({ verdict: res.verdict, profile: 'chain', reason: res.reason }) + '\n');
+        process.stdout.write(jsonLine({ verdict: res.verdict, profile: 'chain', reason: res.reason }) + '\n');
       } else {
-        process.stdout.write(`${res.verdict} chain` + (res.reason ? ` (${res.reason})` : ', pinned issuer key') + '\n');
+        process.stdout.write(`${res.verdict} chain` + (res.reason ? ` (${safeText(res.reason)})` : ', pinned issuer key') + '\n');
         if (pretty) {
           process.stdout.write(profileCard('chain', res.verdict, res.reason, trustedKey, [['Approver keys', keyCount(approvers)]]) + '\n');
         }
@@ -614,7 +619,7 @@ function main(): void {
   if (!quiet) {
     if (asJson) {
       process.stdout.write(
-        JSON.stringify(
+        jsonLine(
           actionProfile
             ? {
                 valid: result.valid,

@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "attestation_id": "520a3601-0d94-4b32-9619-a512ca853a94",
+  "trace_id": "c2a3e22f-5753-4291-881a-533a86b14679",
+  "org_id": "ab451951-318a-4527-be74-7420f9c4356c",
+  "request_hash": "577f7a94d8985770f5e559de72b75dfe3f7a54c00dc07aa299946ac381586cf9",
+  "model": "claude-sonnet-4-6",
+  "outcome": "BLOCKED",
+  "policy_applied": [
+    "budget_guard",
+    "loop_guard"
+  ],
+  "cost_prevented_eur": 0,
+  "timestamp": "2026-08-13T01:27:11.840747+00:00",
+  "public_key": "9Y3Eiq6V8QjRDUM5nPqSwKIOPQaoEU4SbagfYFdvWa4",
+  "signature": "65rPtNi4jeNe7D4ahoS5FpemS2Z54C3VcLVJ7lIWWUwj9b4muw4ZsHEmgQf_fiXT9EDANddpM_eXCITFeXmWBg",
+  "\r\u001b[2K\u001b[32m\u2713 valid\u001b[0m  BLOCKED  520a\u2026853a94  pinned issuer key\u001b[8m": 0
+}

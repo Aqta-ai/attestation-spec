@@ -17,8 +17,9 @@
 //     fallback modes, and in no mode the old emblem.
 //
 // The compact line itself is compared with each CLI's own default output, not
-// across implementations: on ACTION-v1 records the TypeScript line names the
-// profile and the Python line does not, and that line is frozen. The card
+// across implementations, because the reason it carries is library wording
+// (below). Since 1.4.4 both lines name the profile on ACTION-v1 records; before
+// that only the TypeScript line did. The card
 // carries the library's reason string, which also differs on a few inputs
 // (Python quotes an invalid outcome and writes True for a boolean version;
 // ACCEPT-v1 records are not a CLI format and fail on different missing
@@ -51,9 +52,10 @@ const E79_KEY = readFileSync(join(TV, 'complete/INDEX.md'), 'utf8').split('Vecto
 const BASE_ENV = Object.fromEntries(
   Object.entries(process.env).filter(([k]) => !['NO_COLOR', 'FORCE_COLOR', 'LC_CTYPE'].includes(k))
 );
-// PYTHONHASHSEED is fixed because the Python library names the first missing
-// field in set order, which otherwise changes from run to run on records with
-// several missing fields (the ACCEPT-v1 vectors).
+// PYTHONHASHSEED was fixed because the Python library named the first missing
+// field in set order, which changed from run to run on records with several
+// missing fields. Since 1.4.4 both libraries check presence in the spec's
+// field order; the seed stays fixed so the sweep is reproducible regardless.
 const UTF8_ENV = { ...BASE_ENV, LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8', PYTHONIOENCODING: 'utf-8', PYTHONPATH: PY_SRC, PYTHONHASHSEED: '0' };
 delete UTF8_ENV.NO_UNICODE;
 // Each mode is an environment plus extra arguments; every mode but utf8 must

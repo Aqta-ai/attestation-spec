@@ -22,6 +22,7 @@ import json
 import os
 import sys
 
+from ._clitext import json_line, term_text, too_deep
 from .chain import verify_chain
 from .complete import verify_complete
 from .witnessed import verify_witnessed
@@ -71,9 +72,15 @@ def _mid(s: str, head: int = 4, tail: int = 6) -> str:
 def _compact_line(valid: bool, outcome: str, rid: str, detail: str) -> str:
     ok = "✓" if _utf8() else "+"
     no = "✕" if _utf8() else "x"
+    # Every field here can come from the record, the reason included (it names
+    # unknown members, the outcome and the version), so all three are made
+    # safe before they reach the terminal.
+    o = _safe_text(outcome)
+    i = _mid(_safe_text(rid))
+    d = _safe_text(detail)
     if valid:
-        return f"{_paint('32', ok + ' valid')}  {outcome}  {_mid(rid)}  {detail}"
-    return f"{_paint('31', no + ' invalid')}  {detail}  {_mid(rid)}"
+        return f"{_paint('32', ok + ' valid')}  {o}  {i}  {d}"
+    return f"{_paint('31', no + ' invalid')}  {d}  {i}"
 
 
 # The header and help text are shared with the TypeScript CLI byte for byte
@@ -210,15 +217,11 @@ def _text_width(s: str) -> int:
 
 def _safe_text(s: str) -> str:
     """Receipt values are untrusted. Control characters (which could move the
-    cursor or recolour the terminal) and lone surrogates become '?', and so
-    does anything outside ASCII when the terminal is not UTF-8."""
-    utf8 = _utf8()
-    out = []
-    for ch in s:
-        cp = ord(ch)
-        bad = cp < 0x20 or 0x7F <= cp <= 0x9F or 0xD800 <= cp <= 0xDFFF or (not utf8 and cp > 0x7E)
-        out.append("?" if bad else ch)
-    return "".join(out)
+    cursor or recolour the terminal), bidirectional overrides and lone
+    surrogates become '?', and so does anything outside ASCII when the
+    terminal is not UTF-8. The rule itself lives in _clitext.py, shared with
+    the one-line result and every stderr message."""
+    return term_text(s, not _utf8())
 
 
 def _fit_text(s: str, width: int) -> str:
@@ -499,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.profile is not None and args.profile not in ("action-1", "chain", "complete", "witnessed"):
         print(
-            f"aqta-verify-receipt: unknown profile: {args.profile} "
+            f"aqta-verify-receipt: unknown profile: {_safe_text(args.profile)} "
             "(accepted values: action-1, chain, complete, witnessed)",
             file=sys.stderr,
         )
@@ -540,13 +543,13 @@ def main(argv: list[str] | None = None) -> int:
         # traceback. A file that is not UTF-8 is malformed input, which is
         # exit 2, the same answer the TypeScript CLI gives.
         print(
-            f"aqta-verify-receipt: cannot read {args.file}: not valid UTF-8",
+            f"aqta-verify-receipt: cannot read {_safe_text(args.file)}: not valid UTF-8",
             file=sys.stderr,
         )
         return 2
     except OSError:
         print(
-            f"aqta-verify-receipt: cannot read {'stdin' if args.file == '-' else args.file}",
+            f"aqta-verify-receipt: cannot read {'stdin' if args.file == '-' else _safe_text(args.file)}",
             file=sys.stderr,
         )
         return 2
@@ -571,6 +574,13 @@ def main(argv: list[str] | None = None) -> int:
         # and raises there instead of being rejected as malformed input.
         raise ValueError(f"not valid JSON: {token}")
 
+    # Checked before parsing, and in the same place in the TypeScript CLI, so
+    # the two agree on every input the limit refuses (_clitext.py). json.loads
+    # raised RecursionError, a traceback, on input nested 20,000 deep.
+    if too_deep(raw):
+        print("aqta-verify-receipt: input too deeply nested", file=sys.stderr)
+        return 2
+
     try:
         receipt = json.loads(
             raw,
@@ -581,7 +591,8 @@ def main(argv: list[str] | None = None) -> int:
         if isinstance(exc, json.JSONDecodeError):
             print("aqta-verify-receipt: input is not valid JSON", file=sys.stderr)
         else:
-            print(f"aqta-verify-receipt: {exc}", file=sys.stderr)
+            # The message names a member, which the record chose.
+            print(f"aqta-verify-receipt: {_safe_text(str(exc))}", file=sys.stderr)
         return 2
 
     if not isinstance(receipt, dict):
@@ -604,9 +615,9 @@ def main(argv: list[str] | None = None) -> int:
             res = verify_witnessed(receipt, trusted_public_key=args.key, witness_keys=keys(args.witness_keys), **kw)
         if not args.quiet:
             if args.json:
-                print(json.dumps({"verdict": res.verdict, "profile": args.profile, "reason": res.reason}))
+                print(json_line({"verdict": res.verdict, "profile": args.profile, "reason": res.reason}))
             else:
-                print(f"{res.verdict} {args.profile}" + (f" ({res.reason})" if res.reason else ", pinned issuer key"))
+                print(f"{res.verdict} {args.profile}" + (f" ({_safe_text(res.reason)})" if res.reason else ", pinned issuer key"))
                 if args.pretty:
                     if args.profile == "complete":
                         frm = args.review_from if args.review_from is not None else "not given"
@@ -626,9 +637,9 @@ def main(argv: list[str] | None = None) -> int:
         res = verify_chain(receipt, trusted_public_key=args.key, approver_keys=approvers)
         if not args.quiet:
             if args.json:
-                print(json.dumps({"verdict": res.verdict, "profile": "chain", "reason": res.reason}))
+                print(json_line({"verdict": res.verdict, "profile": "chain", "reason": res.reason}))
             else:
-                print(f"{res.verdict} chain" + (f" ({res.reason})" if res.reason else ", pinned issuer key"))
+                print(f"{res.verdict} chain" + (f" ({_safe_text(res.reason)})" if res.reason else ", pinned issuer key"))
                 if args.pretty:
                     print(_profile_card("chain", res.verdict, res.reason, args.key,
                                         [["Approver keys", _key_count(approvers)]]))
@@ -676,16 +687,17 @@ def main(argv: list[str] | None = None) -> int:
                     "envelope": result.envelope,
                     "reason": None if result.valid else (result.reason or "verification failed"),
                 }
-            print(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
+            print(json_line(out))
         else:
             detail = trust if result.valid else (result.reason or "verification failed")
-            # Name the envelope when it is not the default, so a valid line
-            # never leaves the reader assuming ATTESTATION-v1 rules were applied.
-            # Under --profile the caller has already named the rules, so no
-            # suffix is added there.
-            if (
+            # Name the profile or envelope when it is not the default, so a
+            # valid line never leaves the reader assuming ATTESTATION-v1 rules
+            # were applied. The same suffix as the TypeScript line (1.4.4; this
+            # line used to omit the profile).
+            if result.valid and action_profile:
+                detail = f"{detail}, profile ACTION-v1"
+            elif (
                 result.valid
-                and not action_profile
                 and result.envelope
                 and result.envelope != "ATTESTATION-v1"
             ):

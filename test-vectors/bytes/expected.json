@@ -35,6 +35,41 @@
       "expected_exit": 2,
       "sha256": "12cafc0ef36a78a793602f8f55f5e3f2ab9415a66236e4c07c58de989508e5de",
       "note": "invalid byte where the signed value was ASCII; both must say malformed, not one invalid and one malformed"
+    },
+    "007-version-float-one.bin": {
+      "expected_exit": 0,
+      "sha256": "0a9c94b1702366848718aa39e19244f8eb1c58e933c365b3326bb0251c6ebb4c",
+      "note": "v spelled 1.0: the same number and the same signed bytes as 1 (spec 6(3)); both must verify"
+    },
+    "008-version-exponent-one.bin": {
+      "expected_exit": 0,
+      "sha256": "567029f90e3b2024e3461ce86b64bb3d9d549eeabe9e5cf71366d6058a91709f",
+      "note": "v spelled 1e0; both must verify"
+    },
+    "009-nesting-at-limit.bin": {
+      "expected_exit": 1,
+      "sha256": "c6582de1f565cfb4c7435da9420068e9cd75d0fd9442003ba181d6239aa7f596",
+      "note": "an unknown member nested to depth 64 counting the record: parsed, then refused as an unknown field"
+    },
+    "010-nesting-over-limit.bin": {
+      "expected_exit": 2,
+      "sha256": "b0abf25caac12fe1233f9667bbf7e78877292b5f5dadc6851891f14cd8335b94",
+      "note": "nested 20,000 deep: input too deeply nested (Python used to crash with RecursionError)"
+    },
+    "011-terminal-escape-in-member-name.bin": {
+      "expected_exit": 1,
+      "sha256": "e41476be09922823fd767e64c0d3fd0fa33a02cb5cdb25ae59b102e3ac8bbc58",
+      "note": "an unknown member whose name moves the cursor and prints a green valid line; the CLI must print it inert"
+    },
+    "012-terminal-escape-in-duplicate-name.bin": {
+      "expected_exit": 2,
+      "sha256": "eac157d29d51ca0cc819f8cd0e85b8478bf5e080e90dbc20db12319aad05d9a2",
+      "note": "the same name twice: duplicate member, and the stderr message must print it inert"
+    },
+    "013-bidi-override-in-outcome.bin": {
+      "expected_exit": 1,
+      "sha256": "40d897c9bbee45d967f393c14d01d399cb671ceebbd5d22881af293a681c8755",
+      "note": "a right-to-left override in the outcome; the CLI must not print it as itself"
     }
   }
 }

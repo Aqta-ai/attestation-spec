@@ -17,12 +17,40 @@ const PY_ENV = { ...process.env, PYTHONPATH: join(ROOT, 'packages/verify-receipt
 const manifest = JSON.parse(readFileSync(join(DIR, 'expected.json'), 'utf8'));
 const PIN = manifest.trusted_public_key;
 const code = (r) => (r.status === null ? -1 : r.status);
+// Output safety (5 December 2026, red-team review). A record's member names,
+// outcome, version and id reach the terminal through the one-line result and
+// stderr. Whatever the input, neither CLI may print a control character other
+// than the line feed, DEL, a C1 control, a lone surrogate or a bidirectional
+// formatting character, in any output mode. Vectors 011 to 013 carry exactly
+// those; before 1.4.4 both CLIs printed them raw.
+const UNSAFE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+const UTF8 = { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8', PYTHONIOENCODING: 'utf-8' };
+function unsafeOutput(f, path) {
+  const bad = [];
+  for (const mode of [[], ['--json'], ['--pretty']]) {
+    const runs = [
+      ['ts', spawnSync('node', [TS_CLI, path, '--key', PIN, ...mode], { env: { ...process.env, ...UTF8 }, encoding: 'utf8' })],
+      ['py', spawnSync('python3', ['-m', 'aqta_verify_receipt', path, '--key', PIN, ...mode], { env: { ...PY_ENV, ...UTF8 }, encoding: 'utf8' })],
+    ];
+    for (const [name, r] of runs) {
+      for (const [stream, text] of [['stdout', r.stdout], ['stderr', r.stderr]]) {
+        if (UNSAFE.test(text)) bad.push(`${name} ${mode.join(' ') || 'default'} ${stream}`);
+      }
+    }
+  }
+  return bad;
+}
 let failures = 0;
 for (const f of readdirSync(DIR).filter((n) => n.endsWith('.bin')).sort()) {
   const path = join(DIR, f);
   const want = manifest.vectors[f]?.expected_exit;
   const ts = code(spawnSync('node', [TS_CLI, path, '--key', PIN]));
   const py = code(spawnSync('python3', ['-m', 'aqta_verify_receipt', path, '--key', PIN], { env: PY_ENV }));
+  const unsafe = unsafeOutput(f, path);
+  if (unsafe.length) {
+    failures++;
+    console.log(`FAIL ${f}: unsafe characters printed by ${unsafe.join('; ')}`);
+  }
   // The proof commands read bytes too (29 Sep 2026: the Python one raised on
   // invalid UTF-8 and exited 1 where TypeScript exits 2). No file here is a
   // proof document, so both must refuse every one as malformed input.
