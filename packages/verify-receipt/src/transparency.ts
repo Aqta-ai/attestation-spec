@@ -96,6 +96,17 @@ export interface ProofResult {
   reason?: string;
 }
 
+/** The Ed25519 group order L, RFC 8032 section 5.1 (the constant in index.ts). */
+const ED25519_L =
+  7237005577332262213973186563042994240857116359379907606001950938285454250989n;
+
+/** True when the signature scalar S (bytes 32..63, little-endian) is below L. */
+function canonicalScalar(sig: Uint8Array): boolean {
+  let s = 0n;
+  for (let i = 63; i >= 32; i--) s = (s << 8n) | BigInt(sig[i]);
+  return s < ED25519_L;
+}
+
 function isSafeSize(n: unknown): n is number {
   return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 }
@@ -344,6 +355,11 @@ export function verifySignedTreeHead(head: unknown, trustedPublicKey: string): P
   }
   if (sig.length !== 64) return { valid: false, reason: 'signature length != 64 bytes' };
   if (pub.length !== 32) return { valid: false, reason: 'public key length != 32 bytes' };
+  // RFC 8032 5.1.7: S must lie in [0, L). tweetnacl does not check it, so a
+  // head signature with L added to S verified here and failed in Python, whose
+  // library refuses it (red-team review, 5 December 2026). Same reason as a
+  // failed signature, which is what the Python verifier says.
+  if (!canonicalScalar(sig)) return { valid: false, reason: 'tree head signature check failed' };
   if (!nacl.sign.detached.verify(signed, sig, pub)) {
     return { valid: false, reason: 'tree head signature check failed' };
   }

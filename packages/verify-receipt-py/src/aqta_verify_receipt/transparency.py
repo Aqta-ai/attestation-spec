@@ -24,6 +24,9 @@ from typing import Any, Mapping, Optional, Sequence
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
+# The Ed25519 group order L, RFC 8032 section 5.1.
+_ED25519_L = 2**252 + 27742317777372353535851937790883648493
+
 _LEAF_PREFIX = b"\x00"
 _NODE_PREFIX = b"\x01"
 # Compiled with re.ASCII and applied with fullmatch(), for the reason given in
@@ -283,6 +286,11 @@ def verify_signed_tree_head(head: Mapping[str, Any], trusted_public_key: str) ->
         return ProofResult(False, "signature length != 64 bytes")
     if len(pub) != 32:
         return ProofResult(False, "public key length != 32 bytes")
+    # S must lie in [0, L) (RFC 8032 5.1.7). The TypeScript head check did not
+    # test it until 1.4.4 and accepted a head signature with L added to S; both
+    # now refuse it explicitly, with this reason.
+    if int.from_bytes(sig[32:], "little") >= _ED25519_L:
+        return ProofResult(False, "tree head signature check failed")
 
     try:
         Ed25519PublicKey.from_public_bytes(pub).verify(sig, signed)

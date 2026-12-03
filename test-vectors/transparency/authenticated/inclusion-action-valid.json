@@ -1,0 +1,50 @@
+{
+  "_note": "ACTION-v1 record, its proof, and a signed head at that size: valid",
+  "expect": {
+    "reason": null,
+    "status": "valid"
+  },
+  "heads": [
+    {
+      "log": "public",
+      "root_hash": "4e6f324bdc0596d7637a91e346c82a90718dffaa0a0a18e0ddb3d21f2de82c33",
+      "signature": "k7g8D06tYWrTb2dSry7o346l7UlLQfO9XPyX3wq6UGs1uzAVk5R1FH-Qb0ObszkjObkJrjs67xx7CD-HMXPfBg",
+      "timestamp": "2026-12-05T09:00:00Z",
+      "tree_size": 7,
+      "v": 1
+    }
+  ],
+  "kind": "inclusion",
+  "proof": {
+    "audit_path": [
+      "491a1248e028512203ae372344cab492375d6a15e2ca4195f2a8a81e22834fb1",
+      "a4172df0c22ff05186cf03eb7ec64dbe0b993404cf7ae51f53b6f2fe56c712f5",
+      "4c461742b84b454bb3a1023bf07bfcd0c46a80eccae5b2ec79c7c29e151a118d"
+    ],
+    "leaf_hash": "079cf9476fb3ca15a0f6c7a56a8bbb36fc176e2a6f483d11246f46405c9ebf62",
+    "leaf_index": 1,
+    "log": "public",
+    "root_hash": "4e6f324bdc0596d7637a91e346c82a90718dffaa0a0a18e0ddb3d21f2de82c33",
+    "tree_size": 7,
+    "v": 1
+  },
+  "record": {
+    "action_id": "00000000-0000-0000-0000-000000000001",
+    "agent": "claude-code/2.1",
+    "args_hash": "8195fd1a5f2881870e56f68dac8279d80d5bec6a022bd97755409f31fd2740f9",
+    "intent_hash": "d119bff592df7060201aa6f9cf6dd12ba71edd692493baad4535e9d35161e066",
+    "org_id": "org-vector",
+    "outcome": "ALLOWED",
+    "policy_applied": [
+      "production_change_review",
+      "require_intent"
+    ],
+    "public_key": "pOaccW6Csyo1POtxjixPH80oux9--YC1tzzaENT4vQ0",
+    "session_id": "sess-vector-0001",
+    "signature": "jg8v-hb8ABP03zLI9dDNbOIDXKqXMms3wbKUCIpJeR1fjpjpZLzi-scilp5tQcYE7qV4lvf5yRSYg0nXFX5sBA",
+    "timestamp": "2026-08-22T14:03:11.412903+00:00",
+    "tool": "github.merge_pull_request",
+    "v": "action-1"
+  },
+  "trusted_public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+}

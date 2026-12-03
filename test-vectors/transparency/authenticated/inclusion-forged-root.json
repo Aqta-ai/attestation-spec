@@ -1,0 +1,33 @@
+{
+  "_note": "the red team's forgery: a self-consistent proof for a leaf the log never held. A signed head at the same size has a different root",
+  "expect": {
+    "reason": "the signed head at tree size 7 has a different root: this proof does not match the signed log",
+    "status": "invalid"
+  },
+  "heads": [
+    {
+      "log": "public",
+      "root_hash": "4e6f324bdc0596d7637a91e346c82a90718dffaa0a0a18e0ddb3d21f2de82c33",
+      "signature": "k7g8D06tYWrTb2dSry7o346l7UlLQfO9XPyX3wq6UGs1uzAVk5R1FH-Qb0ObszkjObkJrjs67xx7CD-HMXPfBg",
+      "timestamp": "2026-12-05T09:00:00Z",
+      "tree_size": 7,
+      "v": 1
+    }
+  ],
+  "kind": "inclusion",
+  "leaf_hash": "ce1f24779c0ca3920bd2e0d4cf0c03b485c016c20a15d62a92047852c9ae1ff9",
+  "proof": {
+    "audit_path": [
+      "a49f113a827aa128cf65580619d51f4fccc2d921862470da2d19b0bc68d207c8",
+      "f8de9db45c4ca4959bed50d57b00cbc50fe1b37e7717a8aecd49a5ba7db66865",
+      "262a483450d6381186d55b98a31c30a9c40bd80d142f915781d6826a3adc1bb3"
+    ],
+    "leaf_hash": "ce1f24779c0ca3920bd2e0d4cf0c03b485c016c20a15d62a92047852c9ae1ff9",
+    "leaf_index": 5,
+    "log": "public",
+    "root_hash": "757d0e946311d81ca9e3d0f34baf94df42110d7fe83e0b7a48159e67893a663e",
+    "tree_size": 7,
+    "v": 1
+  },
+  "trusted_public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+}

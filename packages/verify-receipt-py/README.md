@@ -198,13 +198,29 @@ same verdict and reason on every vector in
 A receipt signature answers what the issuer asserted. It cannot answer whether
 that entry is in the issuer's log, or whether the log has only ever grown.
 
-```python
-from aqta_verify_receipt import verify_inclusion_proof, verify_consistency_proof
+A proof document is not signed, so the root it carries proves nothing on its
+own. An inclusion proof is valid only against a signed tree head that verifies
+under the pinned key at the same tree size, with its leaf bound to the record
+you hold or a leaf hash you supply:
 
-result = verify_inclusion_proof(proof)
-if not result.valid:
-    raise ValueError(result.reason)
+```python
+from aqta_verify_receipt import authenticate_inclusion
+
+r = authenticate_inclusion(proof, trusted_public_key=pinned, heads=[sth], record=receipt)
+if r.status != "valid":  # "invalid" or "unauthenticated"
+    raise ValueError(r.reason)
 ```
+
+```bash
+curl -sS https://api.aqta.ai/v1/public/transparency/sth > sth.json
+curl -sS https://api.aqta.ai/v1/public/transparency/proof/<id> |
+  aqta-verify-proof - --sth sth.json --key <pinned> --record receipt.json
+```
+
+Exit `0` valid, `1` invalid, `2` usage or IO, `3` not authenticated (the
+arithmetic holds but a signed head or the leaf binding is missing; never a
+pass). `verify_inclusion_proof` and `verify_consistency_proof` remain and check
+the arithmetic alone, against the roots in the proof document.
 
 RFC 6962 inclusion and consistency verification, plus the signed-tree-head
 signature. Written separately from the TypeScript implementation rather than

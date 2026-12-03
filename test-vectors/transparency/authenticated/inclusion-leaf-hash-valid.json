@@ -1,0 +1,33 @@
+{
+  "_note": "a leaf hash instead of the record binds the leaf: valid",
+  "expect": {
+    "reason": null,
+    "status": "valid"
+  },
+  "heads": [
+    {
+      "log": "public",
+      "root_hash": "4e6f324bdc0596d7637a91e346c82a90718dffaa0a0a18e0ddb3d21f2de82c33",
+      "signature": "k7g8D06tYWrTb2dSry7o346l7UlLQfO9XPyX3wq6UGs1uzAVk5R1FH-Qb0ObszkjObkJrjs67xx7CD-HMXPfBg",
+      "timestamp": "2026-12-05T09:00:00Z",
+      "tree_size": 7,
+      "v": 1
+    }
+  ],
+  "kind": "inclusion",
+  "leaf_hash": "2347d1a1ec157b72cbfe4f13351f4524dd118276007801b6f22c08fe5d344443",
+  "proof": {
+    "audit_path": [
+      "a49f113a827aa128cf65580619d51f4fccc2d921862470da2d19b0bc68d207c8",
+      "f8de9db45c4ca4959bed50d57b00cbc50fe1b37e7717a8aecd49a5ba7db66865",
+      "262a483450d6381186d55b98a31c30a9c40bd80d142f915781d6826a3adc1bb3"
+    ],
+    "leaf_hash": "2347d1a1ec157b72cbfe4f13351f4524dd118276007801b6f22c08fe5d344443",
+    "leaf_index": 5,
+    "log": "public",
+    "root_hash": "4e6f324bdc0596d7637a91e346c82a90718dffaa0a0a18e0ddb3d21f2de82c33",
+    "tree_size": 7,
+    "v": 1
+  },
+  "trusted_public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+}

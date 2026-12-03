@@ -50,6 +50,17 @@ from .transparency import (  # noqa: E402,F401
 
 from .transparency import HistoryResult, assess_history  # noqa: E402,F401
 
+# Authenticated proof checks (1.4.4): valid only against a signed tree head
+# verified under the pinned key and, for inclusion, a leaf bound to the record
+# or a leaf hash. verify_inclusion_proof and verify_consistency_proof check the
+# arithmetic alone, against the roots the unsigned proof document carries.
+from .proof_auth import (  # noqa: E402,F401
+    AuthenticatedProofResult,
+    authenticate_consistency,
+    authenticate_inclusion,
+    record_leaf_hash,
+)
+
 # The chain profile (spec/USE-v1.md section 9; GRANT-v1 and USE-v1 are drafts).
 # Explicit opt-in: call verify_chain, never inferred from a record's shape.
 from .chain import (  # noqa: E402,F401

@@ -1,0 +1,18 @@
+{
+  "_note": "the live public head of 3 December 2026 with L added to the signature scalar S. TypeScript accepted it until 1.4.4; Python refused it",
+  "_trusted_public_key": "9Y3Eiq6V8QjRDUM5nPqSwKIOPQaoEU4SbagfYFdvWa4",
+  "algorithm": "Ed25519",
+  "consistency_endpoint": "/v1/public/transparency/consistency?old_size=N",
+  "entries": "ATTESTATION-v1 receipts (entry tag 0x00), ACTION-v1 records (entry tag 0x02) and USE-v1 records (entry tag 0x03), one append order",
+  "hash": "RFC 6962: leaf = SHA-256(0x00 || entry), node = SHA-256(0x01 || left || right)",
+  "key_id": "aqta-att-01269bb4b6a7d950",
+  "log": "public",
+  "proof_endpoint": "/v1/public/transparency/proof/{attestation_id, action_id or use_id}",
+  "public_key": "9Y3Eiq6V8QjRDUM5nPqSwKIOPQaoEU4SbagfYFdvWa4",
+  "root_hash": "4cfe85fed7d6d1c32fdba5b047d8ddb94e60e5397a631be311026329d288f0d9",
+  "signature": "A8vvA8yEgH_OdgJRa1w5F8M9PzORsJtg7sVop_dpSS76b5orhoFIWcNqxWDVafg7VVdWNvl7aRuOYbgioLbMEg",
+  "signed_over": "aqta-sth-public-v1|<tree_size>|<root_hash bytes>|<timestamp>",
+  "timestamp": "2026-12-03T18:59:14Z",
+  "tree_size": 6724,
+  "v": 1
+}

@@ -1,0 +1,53 @@
+{
+  "_note": "the red team's forged proof (leaf 206 of 6724, a root of its own) against the live signed head at 6724",
+  "expect": {
+    "reason": "the signed head at tree size 6724 has a different root: this proof does not match the signed log",
+    "status": "invalid"
+  },
+  "heads": [
+    {
+      "algorithm": "Ed25519",
+      "consistency_endpoint": "/v1/public/transparency/consistency?old_size=N",
+      "entries": "ATTESTATION-v1 receipts (entry tag 0x00), ACTION-v1 records (entry tag 0x02) and USE-v1 records (entry tag 0x03), one append order",
+      "hash": "RFC 6962: leaf = SHA-256(0x00 || entry), node = SHA-256(0x01 || left || right)",
+      "key_id": "aqta-att-01269bb4b6a7d950",
+      "log": "public",
+      "proof_endpoint": "/v1/public/transparency/proof/{attestation_id, action_id or use_id}",
+      "public_key": "9Y3Eiq6V8QjRDUM5nPqSwKIOPQaoEU4SbagfYFdvWa4",
+      "root_hash": "4cfe85fed7d6d1c32fdba5b047d8ddb94e60e5397a631be311026329d288f0d9",
+      "signature": "A8vvA8yEgH_OdgJRa1w5F8M9PzORsJtg7sVop_dpSS4NnKTOax42Ae3Nzb32bxknVVdWNvl7aRuOYbgioLbMAg",
+      "signed_over": "aqta-sth-public-v1|<tree_size>|<root_hash bytes>|<timestamp>",
+      "timestamp": "2026-12-03T18:59:14Z",
+      "tree_size": 6724,
+      "v": 1
+    }
+  ],
+  "kind": "inclusion",
+  "leaf_hash": "c2ddfc9af93f7a7723a91ea75af56f9223be56424035e33055e0501ae4fdbd70",
+  "proof": {
+    "attestation_id": "00000000-0000-0000-0000-000000000000",
+    "audit_path": [
+      "96d00a484c1acaaad8e51d02da854671837771fd7e93ba3e6b6c65d6524b4682",
+      "ae2b83ef66da18415489a9ff43413ce66b41132cda11d41714d17fc2275e49e7",
+      "54f9101cc870edfc1b53fda810417a9b9e21eecda887581d896987aed13baebe",
+      "4a4dd85e7aaa7728649425fb52f55588ce228f1a7a0f43e45d9f4f3c4a0dbf6e",
+      "16885d30ad5594a79eeb55833f1c5f23961e048dc82a89b0393eea13bd6bb3c3",
+      "63d5c3b95e90594a47cc051a074935115c39b082fbb8efe47b4d8ae684614ff1",
+      "b8f42abbe291f9859ec6fa3d81d1f11c5778bfd0a11c2c8d89c67cab74dc626f",
+      "ebb3e4793e9ead74e7373cf630c34de14765868b8f3d9bda5e7bf73f36363879",
+      "e3a452af4608f07f4e548b24139cc49b155d0c21beab8295a277a69895a73db0",
+      "f60edbdb882b5b8c7f3c78497f357e3e3940dd7316ed3c99a918a491d43606bd",
+      "149233143027eea18fb3c74e4d80568f1f2a5f110cd725d7ed00124b670ed887",
+      "3b834b136957c115d46d598f9ce4c36a13b2b4982f30b4196ac17d0cc8c5acfd",
+      "11deda0fea6a368ec21c04b6702580821c3561dfe992d3bd8ebc2bf00cf9bb1b"
+    ],
+    "leaf_hash": "c2ddfc9af93f7a7723a91ea75af56f9223be56424035e33055e0501ae4fdbd70",
+    "leaf_index": 206,
+    "log": "public",
+    "record_type": "action",
+    "root_hash": "f2fbfc917e9eaf47d4f11c8d814ece07cf44fa7de68c647b169dfeee85129d96",
+    "tree_size": 6724,
+    "v": 1
+  },
+  "trusted_public_key": "9Y3Eiq6V8QjRDUM5nPqSwKIOPQaoEU4SbagfYFdvWa4"
+}

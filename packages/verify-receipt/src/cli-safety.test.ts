@@ -53,6 +53,7 @@ test('nesting beyond the limit is refused before parsing, with exit 2', () => {
   assert.equal(r.code, 2);
   assert.equal(r.err, 'aqta-verify-receipt: input too deeply nested\n');
   assert.equal(run(CLI, [join(TV, 'bytes', '009-nesting-at-limit.bin'), '--key', VKEY]).code, 1);
+  assert.equal(run(PROOF, [join(TV, 'bytes', '010-nesting-over-limit.bin')]).err, 'aqta-verify-proof: input too deeply nested\n');
 });
 
 test('v spelled 1.0 or 1e0 verifies, as 1 does', () => {

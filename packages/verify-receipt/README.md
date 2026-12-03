@@ -232,11 +232,33 @@ A receipt signature answers what the issuer asserted. It cannot answer whether
 that entry is in the issuer's log, or whether the log has only ever grown.
 Those are different questions, so they get a different command.
 
+A proof document is not signed, so the root it carries proves nothing on its
+own: anyone can build a proof that is arithmetically consistent with a root of
+their choosing. The command therefore reports an inclusion proof as valid only
+when its root is the root of a signed tree head that verifies under the key you
+pinned, at the same tree size, and its leaf is the log entry of the record you
+hold (or a leaf hash you supply). A consistency proof needs a signed head for
+each end.
+
 ```bash
-npx -p aqta-verify-receipt aqta-verify-proof inclusion.json
-npx -p aqta-verify-receipt aqta-verify-proof consistency.json
+# The head and the proof, fetched together, then checked offline:
+curl -sS https://api.aqta.ai/v1/public/transparency/sth > sth.json
+curl -sS https://api.aqta.ai/v1/public/transparency/proof/<id> |
+  npx -p aqta-verify-receipt aqta-verify-proof - --sth sth.json --key <pinned> --record receipt.json
+
+npx -p aqta-verify-receipt aqta-verify-proof inclusion.json --sth sth.json --key <pinned> --leaf-hash <hex>
+npx -p aqta-verify-receipt aqta-verify-proof consistency.json --sth old.json --sth new.json --key <pinned>
 npx -p aqta-verify-receipt aqta-verify-proof sth.json --key <pinned>
 ```
+
+Exit `0` valid, `1` invalid, `2` usage or IO, `3` not authenticated: the
+arithmetic holds but no signed head at that size was given, or the leaf is not
+bound to a record. Exit 3 is never a pass. Without `--sth` the command still
+checks the arithmetic and says which evidence is missing. The log grows between
+two requests, so if the head and the proof name different tree sizes, fetch
+both again. `--record` derives the leaf for ATTESTATION-v1 receipts (with no
+anchor), ACTION-v1, USE-v1 and CHECKPOINT-v1 records; for anything else pass
+`--leaf-hash`. The record's own signature is checked by `aqta-verify-receipt`.
 
 RFC 6962 inclusion and consistency verification, plus the signed-tree-head
 signature. Written separately in TypeScript and Python rather than ported, and
@@ -244,11 +266,14 @@ checked against the transparency vectors in the repository. Adds no dependency:
 hashing uses the runtime.
 
 ```ts
-import { verifyInclusionProof, verifyConsistencyProof } from 'aqta-verify-receipt';
+import { authenticateInclusion } from 'aqta-verify-receipt';
 
-const result = verifyInclusionProof(proof);
-if (!result.valid) throw new Error(result.reason);
+const r = authenticateInclusion(proof, { trustedPublicKey: pinned, heads: [sth], record });
+if (r.status !== 'valid') throw new Error(r.reason); // 'invalid' or 'unauthenticated'
 ```
+
+`verifyInclusionProof` and `verifyConsistencyProof` remain exported; they check
+the arithmetic against the roots in the proof document and nothing else.
 
 An inclusion proof establishes that what you were shown is genuinely in the
 log. It does not establish that what you were **not** shown is irrelevant.

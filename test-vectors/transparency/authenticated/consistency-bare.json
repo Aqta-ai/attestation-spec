@@ -1,0 +1,21 @@
+{
+  "_note": "a consistency proof on its own: not authenticated",
+  "expect": {
+    "reason": "roots not authenticated: no signed tree head given",
+    "status": "unauthenticated"
+  },
+  "heads": [],
+  "kind": "consistency",
+  "proof": {
+    "consistency_path": [
+      "4c461742b84b454bb3a1023bf07bfcd0c46a80eccae5b2ec79c7c29e151a118d"
+    ],
+    "log": "public",
+    "new_root": "4e6f324bdc0596d7637a91e346c82a90718dffaa0a0a18e0ddb3d21f2de82c33",
+    "new_size": 7,
+    "old_root": "262a483450d6381186d55b98a31c30a9c40bd80d142f915781d6826a3adc1bb3",
+    "old_size": 4,
+    "v": 1
+  },
+  "trusted_public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+}

@@ -57,6 +57,8 @@ def test_nesting_limit():
     code, _, err = _run("aqta_verify_receipt", [_TV / "bytes" / "010-nesting-over-limit.bin", "--key", _VKEY])
     assert (code, err) == (2, "aqta-verify-receipt: input too deeply nested\n")
     assert _run("aqta_verify_receipt", [_TV / "bytes" / "009-nesting-at-limit.bin", "--key", _VKEY])[0] == 1
+    code, _, err = _run("aqta_verify_receipt.verify_proof", [_TV / "bytes" / "010-nesting-over-limit.bin"])
+    assert (code, err) == (2, "aqta-verify-proof: input too deeply nested\n")
 
 
 @pytest.mark.parametrize("name", ["007-version-float-one.bin", "008-version-exponent-one.bin"])

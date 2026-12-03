@@ -815,3 +815,13 @@ export const _internal = {
   base64urlDecode,
   canonicalScalar,
 };
+
+/**
+ * Authenticated proof checks (1.4.4): a proof is valid only against a signed
+ * tree head verified under the pinned key and, for inclusion, a leaf bound to
+ * the record or a leaf hash. verifyInclusionProof and verifyConsistencyProof
+ * above check the arithmetic alone, against the roots the unsigned proof
+ * document carries.
+ */
+export { authenticateInclusion, authenticateConsistency, recordLeafHash } from './proof-auth.js';
+export type { AuthenticatedProofResult, ProofEvidence, ProofStatus } from './proof-auth.js';

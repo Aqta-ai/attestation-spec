@@ -1,0 +1,39 @@
+{
+  "_note": "the record but no signed head: not authenticated",
+  "expect": {
+    "reason": "root not authenticated: no signed tree head given",
+    "status": "unauthenticated"
+  },
+  "heads": [],
+  "kind": "inclusion",
+  "proof": {
+    "audit_path": [
+      "079cf9476fb3ca15a0f6c7a56a8bbb36fc176e2a6f483d11246f46405c9ebf62",
+      "a4172df0c22ff05186cf03eb7ec64dbe0b993404cf7ae51f53b6f2fe56c712f5",
+      "4c461742b84b454bb3a1023bf07bfcd0c46a80eccae5b2ec79c7c29e151a118d"
+    ],
+    "leaf_hash": "491a1248e028512203ae372344cab492375d6a15e2ca4195f2a8a81e22834fb1",
+    "leaf_index": 0,
+    "log": "public",
+    "root_hash": "4e6f324bdc0596d7637a91e346c82a90718dffaa0a0a18e0ddb3d21f2de82c33",
+    "tree_size": 7,
+    "v": 1
+  },
+  "record": {
+    "attestation_id": "00000000-0000-0000-0000-000000000001",
+    "cost_prevented_eur": 0,
+    "model": "gpt-4o",
+    "org_id": "org-test-vectors",
+    "outcome": "ALLOWED",
+    "policy_applied": [
+      "budget_guard"
+    ],
+    "public_key": "alWzEnrA_z9McN9z_MFfQCnH9mVgOwRZ26wrI7oix4E",
+    "request_hash": "8f3a7e2b9c4d5f6a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a",
+    "signature": "gXA2GNEvACSGDtOk9KMEeHDUQMPUhHJHeLFMbbrwKlEIXY9UkvI5gWQ201Lm3Tkh7K3luXwQtqcua6vv4HmAAg",
+    "timestamp": "2026-04-23T10:15:30.000000+00:00",
+    "trace_id": "trace-tv-001",
+    "v": 1
+  },
+  "trusted_public_key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"
+}
