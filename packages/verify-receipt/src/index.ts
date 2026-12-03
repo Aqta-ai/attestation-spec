@@ -208,12 +208,23 @@ const RFC3339_OFFSET =
 /** Matches an unpaired surrogate, which has no UTF-8 encoding. */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
-function canonicalValue(v: unknown): string {
+/**
+ * The deepest array and object nesting canonicalValue accepts, counting the
+ * record itself as depth 1. Matches the Python verifier and the CLIs'
+ * pre-parse limit (./clitext.ts): Python raised RecursionError on deep input,
+ * and this side overflowed the stack at a different depth.
+ */
+const MAX_NESTING = 64;
+
+function canonicalValue(v: unknown, depth = 0): string {
+  if (typeof v === 'object' && v !== null && depth + 1 > MAX_NESTING) {
+    throw new Error('nesting too deep');
+  }
   if (v === null || v === undefined) {
     return 'null';
   }
   if (Array.isArray(v)) {
-    return '[' + v.map(canonicalValue).join(',') + ']';
+    return '[' + v.map((x) => canonicalValue(x, depth + 1)).join(',') + ']';
   }
   if (typeof v === 'number') {
     if (!Number.isFinite(v)) throw new Error('non-finite number');
@@ -242,7 +253,7 @@ function canonicalValue(v: unknown): string {
       '{' +
       Object.keys(o)
         .sort()
-        .map((k) => `${JSON.stringify(k)}:${canonicalValue(o[k])}`)
+        .map((k) => `${JSON.stringify(k)}:${canonicalValue(o[k], depth + 1)}`)
         .join(',') +
       '}'
     );
@@ -460,10 +471,13 @@ export function verifyReceipt(
     }
   }
   if (options.strictFields !== false) {
-    for (const k of Object.keys(r)) {
-      if (!REQUIRED_FIELDS.has(k)) {
-        return { valid: false, reason: `unknown top-level field: ${k}` };
-      }
+    // The first unknown member by UTF-16 code unit (default sort), the same in
+    // both verifiers. This used to name the first in insertion order, which
+    // JavaScript puts integer-like names ahead of, and Python the first in
+    // code-point order, so a record with two unknown members got two reasons.
+    const unknown = Object.keys(r).filter((k) => !REQUIRED_FIELDS.has(k)).sort();
+    if (unknown.length > 0) {
+      return { valid: false, reason: `unknown top-level field: ${unknown[0]}` };
     }
   }
 
@@ -606,10 +620,9 @@ function verifyActionV1(
     }
   }
   if (options.strictFields !== false) {
-    for (const k of Object.keys(r)) {
-      if (!ACTION_REQUIRED_FIELDS.has(k)) {
-        return { valid: false, reason: `unknown top-level field: ${k}` };
-      }
+    const unknown = Object.keys(r).filter((k) => !ACTION_REQUIRED_FIELDS.has(k)).sort();
+    if (unknown.length > 0) {
+      return { valid: false, reason: `unknown top-level field: ${unknown[0]}` };
     }
   }
 

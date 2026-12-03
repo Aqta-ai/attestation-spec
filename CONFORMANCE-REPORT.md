@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| Release | 1.4.3 |
-| Generated | 2026-12-02 |
-| Vectors | 35 (10 valid, 25 adversarial) |
-| Implementations agree | **35/35** |
-| Verdicts match specification | **35/35** |
+| Release | 1.4.4 |
+| Generated | 2026-12-04 |
+| Vectors | 39 (10 valid, 29 adversarial) |
+| Implementations agree | **39/39** |
+| Verdicts match specification | **39/39** |
 
 Two separately written verifiers, TypeScript (npm) and Python (PyPI), run
 against the same published vectors with the same pinned key.
@@ -20,6 +20,7 @@ against the same published vectors with the same pinned key.
 | Failure class | Vectors |
 |---|---:|
 | Encoding violation | 5 |
+| Other | 4 |
 | Timestamp violation | 4 |
 | Type violation | 3 |
 | Digest violation | 2 |
@@ -73,6 +74,10 @@ against the same published vectors with the same pinned key.
 | `023-policy-lone-surrogate.json` | invalid | reject | reject | yes |
 | `024-signature-non-canonical-final-char.json` | invalid | reject | reject | yes |
 | `025-public-key-non-canonical-final-char.json` | invalid | reject | reject | yes |
+| `026-signature-scalar-plus-l.json` | invalid | reject | reject | yes |
+| `027-several-missing-fields.json` | invalid | reject | reject | yes |
+| `028-unknown-fields-integer-like.json` | invalid | reject | reject | yes |
+| `029-unknown-fields-non-bmp.json` | invalid | reject | reject | yes |
 
 ## Reproducing this
 

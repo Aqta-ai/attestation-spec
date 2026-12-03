@@ -425,6 +425,12 @@ For any deployment using ATTESTATION-v1, the residual risk is:
 
 ## 13. Change Log
 
+- **Clarification (2026-12-05).** `v` is a JSON number, and JSON has one number
+  type: `1.0` and `1e0` are the number 1 and canonicalise to `1` under §6(3), so
+  they carry the same signed bytes as `1` and a verifier accepts them. Booleans,
+  strings and every other value remain unsupported. The Python reference
+  verifier refused `1.0` until `aqta-verify-receipt` 1.4.4 while the TypeScript
+  one accepted it. No wire-format change.
 - **Editorial (2026-10-02).** §1 no longer reads as though the frameworks it
   names require cryptographic proof. §7 says "pinned verification". §10 and
   §11 describe key storage without naming a specific cloud service or

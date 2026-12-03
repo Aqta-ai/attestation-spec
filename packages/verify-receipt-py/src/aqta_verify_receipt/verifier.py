@@ -24,22 +24,26 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 
-REQUIRED_FIELDS = frozenset(
-    {
-        "v",
-        "attestation_id",
-        "trace_id",
-        "org_id",
-        "request_hash",
-        "model",
-        "outcome",
-        "policy_applied",
-        "cost_prevented_eur",
-        "timestamp",
-        "public_key",
-        "signature",
-    }
+# Presence is checked in this exact order (spec section 4 table order) in both
+# reference implementations, so a record missing several fields gets the same
+# reason from both. Iterating the frozenset below named whichever missing field
+# the hash seed put first, which changed from run to run and disagreed with the
+# TypeScript verifier (red-team finding, 5 December 2026).
+REQUIRED_FIELD_ORDER = (
+    "v",
+    "attestation_id",
+    "trace_id",
+    "org_id",
+    "request_hash",
+    "model",
+    "outcome",
+    "policy_applied",
+    "cost_prevented_eur",
+    "timestamp",
+    "public_key",
+    "signature",
 )
+REQUIRED_FIELDS = frozenset(REQUIRED_FIELD_ORDER)
 
 ALLOWED_OUTCOMES = frozenset({"ALLOWED", "BLOCKED", "SUPPRESSED", "PASSED"})
 
@@ -112,6 +116,25 @@ def _utf16_order(values):
     # rejects such a string later, in both verifiers.
     return sorted(values, key=lambda v: v.encode("utf-16-be", "surrogatepass"))
 
+# The deepest array and object nesting the canonicaliser accepts, counting the
+# record itself as depth 1. Matches the TypeScript verifier and the CLIs'
+# pre-parse limit. Without it a deeply nested value raised RecursionError, which
+# broke the never-raises contract.
+_MAX_NESTING = 64
+
+# The Ed25519 group order L, RFC 8032 section 5.1.
+_ED25519_L = 2**252 + 27742317777372353535851937790883648493
+
+
+def _canonical_scalar(sig: bytes) -> bool:
+    """RFC 8032 5.1.7: the signature scalar S (the last 32 bytes, little-endian)
+    must lie in [0, L). The TypeScript verifier names this reason; the
+    cryptography library refused the same signature as a plain signature
+    failure, so the two disagreed on the reason for S+L (red-team finding,
+    5 December 2026). Checked before the signature, with the same wording."""
+    return int.from_bytes(sig[32:64], "little") < _ED25519_L
+
+
 def _js_number(x: float) -> str:
     """ECMA-262 Number::toString, which is what RFC 8785 (JCS) 3.2.2.3 requires.
 
@@ -151,7 +174,7 @@ def _js_number(x: float) -> str:
     return ("-" if sign else "") + s
 
 
-def _canonical(value) -> str:
+def _canonical(value, depth: int = 0) -> str:
     """Canonical JSON for one value, mirroring the TypeScript canonicalValue.
 
     Written out rather than delegated to json.dumps because the float rule
@@ -159,6 +182,8 @@ def _canonical(value) -> str:
     be the same algorithm rather than two languages' defaults that happen to
     agree on the values anyone happened to test.
     """
+    if isinstance(value, (list, tuple, Mapping)) and depth + 1 > _MAX_NESTING:
+        raise ValueError("nesting too deep")
     if value is None:
         return "null"
     if isinstance(value, bool):
@@ -179,12 +204,12 @@ def _canonical(value) -> str:
             raise ValueError("string contains an unpaired surrogate")
         return json.dumps(value, ensure_ascii=False)
     if isinstance(value, (list, tuple)):
-        return "[" + ",".join(_canonical(v) for v in value) + "]"
+        return "[" + ",".join(_canonical(v, depth + 1) for v in value) + "]"
     if isinstance(value, Mapping):
         return (
             "{"
             + ",".join(
-                f"{_canonical(str(k))}:{_canonical(value[k])}"
+                f"{_canonical(str(k))}:{_canonical(value[k], depth + 1)}"
                 # RFC 8785 3.2.3: member names sort by UTF-16 code units, the
                 # order JavaScript's default string sort produces. Plain
                 # sorted() compares code points, which reverses astral-plane
@@ -316,6 +341,8 @@ def _verify_signed_envelope(
         return VerifyResult(False, "signature length != 64 bytes")
     if len(pub) != 32:
         return VerifyResult(False, "public key length != 32 bytes")
+    if not _canonical_scalar(sig):
+        return VerifyResult(False, "non-canonical signature scalar")
 
     try:
         Ed25519PublicKey.from_public_bytes(pub).verify(sig, canonical)
@@ -353,8 +380,10 @@ def _verify_action_record(
     if strict_fields:
         unknown = set(record.keys()) - _ACTION_REQUIRED_SET
         if unknown:
+            # The first unknown member by UTF-16 code unit, the order every
+            # other rule in this format uses; the same in both verifiers.
             return VerifyResult(
-                False, f"unknown top-level field: {sorted(unknown)[0]}"
+                False, f"unknown top-level field: {_utf16_order(unknown)[0]}"
             )
     # 4. Version tag. ATTESTATION-v1 uses the integer 1; this profile uses
     # the string "action-1". The type is part of the discrimination.
@@ -429,6 +458,8 @@ def _verify_action_record(
         return VerifyResult(False, "signature length != 64 bytes")
     if len(pub) != 32:
         return VerifyResult(False, "public key length != 32 bytes")
+    if not _canonical_scalar(sig):
+        return VerifyResult(False, "non-canonical signature scalar")
 
     try:
         Ed25519PublicKey.from_public_bytes(pub).verify(sig, canonical)
@@ -543,14 +574,18 @@ def verify_receipt(
         )
 
     # Structural checks
-    for field in REQUIRED_FIELDS:
+    for field in REQUIRED_FIELD_ORDER:
         if field not in receipt:
             return VerifyResult(False, f"missing required field: {field}")
     if strict_fields:
         unknown = set(receipt.keys()) - REQUIRED_FIELDS
         if unknown:
+            # The first unknown member by UTF-16 code unit, the same in both
+            # verifiers. TypeScript named the first in insertion order and this
+            # verifier the first in code-point order, so a record with two
+            # unknown members got two different reasons.
             return VerifyResult(
-                False, f"unknown top-level field: {sorted(unknown)[0]}"
+                False, f"unknown top-level field: {_utf16_order(unknown)[0]}"
             )
 
     # Semantic sanity
@@ -558,8 +593,20 @@ def verify_receipt(
     # int in Python, so True == 1 and a receipt carrying "v": true passed this
     # gate while the TypeScript verifier's strict !== rejected it. Reported externally,
     # 2026-08-05.
-    if not isinstance(receipt["v"], int) or isinstance(receipt["v"], bool) or receipt["v"] != 1:
-        return VerifyResult(False, f"unsupported version: {receipt['v']!r}")
+    #
+    # A float is accepted when its value is 1. JSON has one number type, and
+    # spec section 6(3) canonicalises an integer-valued number without a
+    # decimal point, so "v": 1.0 and "v": 1e0 carry the same signed bytes as
+    # "v": 1. JSON.parse already made them 1 and the TypeScript verifier
+    # accepted them; this one said "unsupported version: 1.0" for the same
+    # genuine receipt (red-team finding, 5 December 2026). Booleans, strings
+    # and every other value are still refused.
+    v = receipt["v"]
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or v != 1:
+        # A float is shown as JavaScript shows it (2.0 as 2), so the two
+        # verifiers word a wrong numeric version identically.
+        shown = _js_number(v) if isinstance(v, float) and math.isfinite(v) else repr(v)
+        return VerifyResult(False, f"unsupported version: {shown}")
     # A list or object is unhashable, so the set lookup raised TypeError and the
     # never-raises contract broke on input TypeScript rejected. The type is its
     # own check, worded as ACTION-v1 words it, in both verifiers.
@@ -649,6 +696,8 @@ def verify_receipt(
         return VerifyResult(False, "signature length != 64 bytes")
     if len(pub) != 32:
         return VerifyResult(False, "public key length != 32 bytes")
+    if not _canonical_scalar(sig):
+        return VerifyResult(False, "non-canonical signature scalar")
 
     try:
         Ed25519PublicKey.from_public_bytes(pub).verify(sig, canonical)

@@ -61,6 +61,9 @@ reference verifiers before release.
 | 023-policy-lone-surrogate | `policy_applied` holds a lone surrogate, out of UTF-16 code-unit order. `policy_applied must be in lexicographic order`; the 1.2.6 Python verifier raised building that order. |
 | 024-signature-non-canonical-final-char | Genuine signature with an unused bit of its final character set. `signature decode error: not base64url`; accepted before 1.4.3. |
 | 025-public-key-non-canonical-final-char | Signed over a `public_key` spelled with an unused bit set. Pinned: `public_key does not match trusted key`; integrity-only: `signature decode error: not base64url`. |
+| 026-signature-scalar-plus-l | Genuine signature with L added to S. `non-canonical signature scalar` in both since 1.4.4. |
+| 027-unknown-fields-integer-like | Unknown members `9` and `10`. `unknown top-level field: 10` (first by UTF-16 code unit). |
+| 028-unknown-fields-non-bmp | Unknown members U+E000 and U+1F600. Names U+1F600 (first by UTF-16 code unit). |
 
 ## Regenerating
 

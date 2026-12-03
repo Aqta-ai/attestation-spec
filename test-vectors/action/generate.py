@@ -295,6 +295,24 @@ def generate_invalid() -> None:
     _write(INVALID, "025-public-key-non-canonical-final-char.json",
            _resigned(0x29, public_key=_flip_final(ISSUER.public_key_b64)))
 
+    # 026 to 028, added 5 December 2026 (red-team review). 026: L added to the
+    # signature scalar S of a genuine signature. Both verifiers refuse it; they
+    # used to give different reasons (Python: "signature check failed"), so the
+    # reason is now pinned. 027 and 028: two unknown members. TypeScript named
+    # the first in insertion order, where JavaScript puts integer-like names
+    # first, and Python the first in code-point order; both now name the first
+    # by UTF-16 code unit.
+    L = 2**252 + 27742317777372353535851937790883648493
+    r = base(0x2A)
+    raw = bytearray(_b64x.urlsafe_b64decode(r["signature"] + "=="))
+    s_plus_l = int.from_bytes(raw[32:], "little") + L
+    assert s_plus_l < 2**256
+    raw[32:] = s_plus_l.to_bytes(32, "little")
+    r["signature"] = _b64x.urlsafe_b64encode(bytes(raw)).decode().rstrip("=")
+    _write(INVALID, "026-signature-scalar-plus-l.json", r)
+    _write(INVALID, "027-unknown-fields-integer-like.json", _resigned(0x2B, **{"9": "x", "10": "y"}))
+    _write(INVALID, "028-unknown-fields-non-bmp.json", _resigned(0x2C, **{"\uE000": "x", "\U0001F600": "y"}))
+
 if __name__ == "__main__":
     print(f"ACTION-v1 vector key: {ISSUER.public_key_b64}")
     generate_valid()

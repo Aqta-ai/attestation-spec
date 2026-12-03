@@ -72,6 +72,10 @@ Each file encodes exactly one failure mode. A verifier MUST reject.
 | [`invalid/023-policy-lone-surrogate.json`](./invalid/023-policy-lone-surrogate.json) | `policy_applied` holds a lone surrogate, out of order | `policy_applied must be in lexicographic order`. By UTF-16 code unit U+D800 sorts after ASCII; the 1.2.6 Python verifier raised building that order |
 | [`invalid/024-signature-non-canonical-final-char.json`](./invalid/024-signature-non-canonical-final-char.json) | Genuine signature with an unused bit of its final character set | `signature decode error: not base64url`. The decoded bytes are the genuine signature; the spelling is not canonical. Accepted by every verifier before 1.4.3 |
 | [`invalid/025-public-key-non-canonical-final-char.json`](./invalid/025-public-key-non-canonical-final-char.json) | Signed over a `public_key` spelled with an unused bit set | Pinned: `public_key does not match trusted key`. Integrity-only: `signature decode error: not base64url`. Accepted integrity-only before 1.4.3 |
+| [`invalid/026-signature-scalar-plus-l.json`](./invalid/026-signature-scalar-plus-l.json) | Genuine signature with L added to the scalar S | `non-canonical signature scalar` in both; Python said `signature check failed` before 1.4.4 |
+| [`invalid/027-several-missing-fields.json`](./invalid/027-several-missing-fields.json) | `trace_id`, `org_id`, `model` and `timestamp` absent | `missing required field: trace_id`: the first in section 4 order. Python named a hash-seed-dependent field before 1.4.4 |
+| [`invalid/028-unknown-fields-integer-like.json`](./invalid/028-unknown-fields-integer-like.json) | Unknown members `9` and `10` | `unknown top-level field: 10`, the first by UTF-16 code unit. TypeScript named `9` (insertion order) before 1.4.4 |
+| [`invalid/029-unknown-fields-non-bmp.json`](./invalid/029-unknown-fields-non-bmp.json) | Unknown members U+E000 and U+1F600 | Names U+1F600, first by UTF-16 code unit. Python named U+E000 (code point order) before 1.4.4 |
 
 ## Cases that cannot be shipped as vectors
 
@@ -143,6 +147,16 @@ the public half travels in each bundle as `trusted_public_key`. The generator as
 verifier's verdict for every bundle before writing it, and
 `scripts/transparency-interop-sweep.mjs` holds the TypeScript verifier and both command-line
 tools to the same verdicts.
+
+## Authenticated proofs
+
+`transparency/authenticated/` pins what `aqta-verify-proof` may call valid (1.4.4): an inclusion
+proof whose root is a signed head verified under the pinned key at the same size, and whose leaf is
+the supplied record's log entry or a supplied leaf hash; a consistency proof with a signed head at
+each end. Missing evidence is `unauthenticated` (CLI exit 3), contradicting evidence `invalid`. Each
+vector carries `kind`, `proof`, `heads`, optionally `record` or `leaf_hash`, `trusted_public_key`
+and `expect {status, reason}`. Generate with `python3 scripts/make-authenticated-proof-vectors.py`;
+the sweep holds both libraries and both CLIs to the status, the reason and the exit code.
 
 ## Reproducibility
 

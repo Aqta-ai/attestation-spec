@@ -21,6 +21,7 @@ source of truth for cross-implementation parity.
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import importlib.util
 import json
@@ -372,6 +373,35 @@ def main() -> None:
     _write(
         "invalid/025-public-key-non-canonical-final-char.json",
         {**odd_key, "signature": _ref._b64url_encode(odd_sig)},
+    )
+
+    # 026 to 029, added 5 December 2026 (red-team review). 026 adds L to the
+    # scalar S of a genuine signature: both verifiers refuse it, and they used
+    # to give different reasons. 027 omits several fields: the reason names the
+    # first missing one in the order of spec section 4, where Python used to
+    # name whichever its hash seed put first. 028 and 029 carry two unknown
+    # members: the reason names the first by UTF-16 code unit, where TypeScript
+    # used insertion order (integer-like names first) and Python code points.
+    L = 2**252 + 27742317777372353535851937790883648493
+    raw = bytearray(base64.urlsafe_b64decode(base["signature"] + "=="))
+    s_plus_l = int.from_bytes(raw[32:], "little") + L
+    assert s_plus_l < 2**256
+    raw[32:] = s_plus_l.to_bytes(32, "little")
+    _write(
+        "invalid/026-signature-scalar-plus-l.json",
+        {**base, "signature": _ref._b64url_encode(bytes(raw))},
+    )
+    several_missing = _base_payload()
+    for name in ("timestamp", "model", "org_id", "trace_id"):
+        del several_missing[name]
+    _write("invalid/027-several-missing-fields.json", _sign_raw(several_missing))
+    _write(
+        "invalid/028-unknown-fields-integer-like.json",
+        _sign_raw(_base_payload(**{"9": "x", "10": "y"})),
+    )
+    _write(
+        "invalid/029-unknown-fields-non-bmp.json",
+        _sign_raw(_base_payload(**{"\uE000": "x", "\U0001F600": "y"})),
     )
 
     print()
