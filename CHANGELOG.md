@@ -9,6 +9,91 @@ own versioning contract described in [CONFORMANCE.md](./CONFORMANCE.md).
 
 ## [Unreleased]
 
+### Proposed for 1.5.0 (not in 1.4.4)
+
+- **Type-check `attestation_id`, `trace_id`, `org_id` and `model` as strings** (spec section 4 types
+  them so). Today both verifiers accept `null`, numbers and objects in these four fields, and agree on
+  doing so. Not done in a patch release because it would make a record that verifies under 1.4.3
+  stop verifying, and the reference issuer passes `trace_id` and `model` through from its caller, so
+  whether every issued receipt carries strings has to be established from the log first. Needs: that
+  audit, a vector per field and type, and a note that the change is an acceptance change.
+- **Reject impossible calendar dates** such as `2026-02-31T23:59:60Z`. The shared timestamp pattern
+  range-checks the day as 01 to 31 for every month. RFC 3339 section 5.7 limits the day by month and
+  year. No vector in the repository (1,779 dates scanned) and no reference-issuer output is affected,
+  but the pattern is shared by every record type and profile, so it belongs with the batch above
+  rather than in a patch. `:60` stays accepted, since leap seconds cannot be known offline.
+
+## [1.4.4] - 2026-12-05
+
+Fixes from a red-team review of both CLIs and both libraries. No record an honest issuer has produced
+changes verdict. Two things now print differently: the CLIs never print a record's control characters,
+and `aqta-verify-proof` no longer calls a proof valid on the strength of the unsigned document alone.
+
+### Security
+
+- **A record could print "valid" over its own rejection (HIGH, both CLIs).** The one-line result and
+  stderr carried record-controlled text unescaped: in TypeScript the outcome, `v`, unknown member
+  names, the record id and duplicate member names; in Python unknown and duplicate member names. A
+  record whose extra member name was a carriage return, an erase-line sequence and a green
+  "valid ... pinned issuer key" line was refused (exit 1) but displayed on a terminal as valid. Every
+  record-derived string in the compact line, the profile lines, `--pretty` and stderr now goes through
+  one rule, written once per language (`src/clitext.ts`, `aqta_verify_receipt/_clitext.py`): C0 and C1
+  controls, DEL, lone surrogates, the bidirectional formatting characters (U+061C, U+200E, U+200F,
+  U+202A to U+202E, U+2066 to U+2069) and U+2028/U+2029 print as `?`. `--json` escapes DEL, C1, the
+  bidirectional and separator characters and lone surrogates as `\uXXXX`, byte-identically in both
+  languages; the values parse unchanged. Python's profile `--json` lines now use compact separators and
+  literal UTF-8, as TypeScript's always did. The `--pretty` card's sanitiser now also covers the
+  bidirectional characters. Vectors: `test-vectors/cli/t07-forged-valid-line.json` (the proof of
+  concept) and `test-vectors/bytes/011` to `013`; `scripts/bytes-interop-sweep.mjs` now fails if either
+  CLI prints any of those characters in any output mode.
+- **`aqta-verify-proof` reported "valid inclusion proof" for a forgery (MEDIUM, both).** It checked the
+  audit path against the `root_hash` in the same unsigned document, so a self-consistent proof for a
+  leaf the log never held passed; a `signature` with `--key` in that document was never checked. An
+  inclusion proof is now valid only when its root is the root of a signed tree head that verifies under
+  the pinned key at the same tree size (`--sth <file>`, repeatable, with `--key`; or a head signature
+  the proof document carries, which is now checked), and its leaf is bound to the record
+  (`--record <file>`, whose log entry is hashed) or a leaf hash (`--leaf-hash <hex>`). A consistency
+  proof needs a signed head for each end. Missing evidence gives the new status **not authenticated,
+  exit 3**, never valid; a signed head at the proof's size with a different root, or a leaf that is not
+  the record's, is invalid (exit 1). `--json` adds `"status"` (`valid`, `invalid`, `unauthenticated`)
+  for proofs. The documented `curl .../proof/<id> | aqta-verify-proof -` now needs
+  `--sth sth.json --key <pinned> --record receipt.json`; on its own it exits 3 and names what is
+  missing. Library: `authenticateInclusion`, `authenticateConsistency`, `recordLeafHash`
+  (`authenticate_inclusion`, `authenticate_consistency`, `record_leaf_hash`); `verifyInclusionProof`
+  and `verifyConsistencyProof` are unchanged and remain arithmetic-only. Receipt log entries are
+  `0x00 || uint64be(0) || uint64be(len(payload)) || payload || utf8(signature)` (no anchor), checked
+  against live entries; anchored receipts need `--leaf-hash`. Vectors:
+  `test-vectors/transparency/authenticated/` (24, including the red team's forged proofs against the
+  live head of 3 December 2026), held across both libraries and both CLIs by
+  `scripts/transparency-interop-sweep.mjs`; generator `scripts/make-authenticated-proof-vectors.py`.
+- **A signed tree head with L added to the signature scalar verified in TypeScript** and failed in
+  Python. tweetnacl does not check S < L; the head check now does, with Python's reason. Python now
+  checks it explicitly too (heads and the chain profile). Vector:
+  `transparency/invalid/sth-public-signature-scalar-plus-l.json`.
+
+### Fixed
+
+- **`"v": 1.0` and `"v": 1e0` on a genuine receipt:** TypeScript valid, Python "unsupported version:
+  1.0". Python now accepts a number whose value is 1, as the canonical form and spec section 6(3) imply
+  (spec section 13 clarification); booleans, strings and other values are still refused. A wrong float
+  version is worded as JavaScript writes it (`2`, not `2.0`). Vectors `bytes/007`, `bytes/008`.
+- **Input nested 20,000 deep crashed the Python CLIs with a traceback** (RecursionError). Both CLIs, and
+  both proof CLIs, now refuse input nested deeper than 64 arrays or objects before parsing: "input too
+  deeply nested", exit 2. Both canonicalisers refuse the same depth, so the libraries never raise.
+  Vectors `bytes/009` (at the limit) and `bytes/010`.
+- **Deterministic reasons.** A missing field is named in the order of spec section 4 in both (Python
+  iterated a set, so the name depended on the hash seed). Of several unknown members, both name the
+  first by UTF-16 code unit (TypeScript used insertion order, which puts integer-like names first;
+  Python used code points). A signature with L added to S is "non-canonical signature scalar" in both
+  (Python said "signature check failed"). Vectors `invalid/026` to `029`, `action/invalid/026` to
+  `028`.
+- **Python's valid line for ACTION-v1 records now ends ", profile ACTION-v1"**, as TypeScript's does.
+
+### Unchanged, noted
+
+- A leading UTF-8 byte order mark is still "input is not valid JSON" (exit 2) in both CLIs
+  (`bytes/002`); the browser verifier is to match that separately.
+
 ## [1.4.3] - 2026-12-02
 
 A spelling fix. Every record an honest issuer has produced verifies exactly as before; what changes is
