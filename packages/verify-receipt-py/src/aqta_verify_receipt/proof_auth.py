@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 from .transparency import (
+    _as_size,
     leaf_hash,
     verify_consistency_proof,
     verify_inclusion_proof,
@@ -96,7 +97,7 @@ def _verified_heads(heads: Sequence[Tuple[str, Any]], key: str) -> Tuple[List[Tu
         r = verify_signed_tree_head(h, key)
         if not r.valid:
             return out, f"{label}: {r.reason or 'verification failed'}"
-        out.append((h["tree_size"], h["root_hash"]))
+        out.append((_as_size(h["tree_size"]), h["root_hash"]))
     return out, None
 
 
@@ -166,7 +167,10 @@ def authenticate_inclusion(
         if why is not None:
             return AuthenticatedProofResult("invalid", why)
 
-    root = _root_status(verified, proof["tree_size"], proof["root_hash"])
+    # The size as an int: the proof verified, so it is one, however the number
+    # was spelled (11.0 names the size 11, and reads "11" in a reason).
+    tree_size = _as_size(proof["tree_size"])
+    root = _root_status(verified, tree_size, proof["root_hash"])
     if root not in ("ok", "missing"):
         return AuthenticatedProofResult("invalid", root)
     if expected is not None and expected != proof["leaf_hash"]:
@@ -179,7 +183,7 @@ def authenticate_inclusion(
         return AuthenticatedProofResult(
             "unauthenticated",
             "root not authenticated: no signed tree head given" if not verified
-            else f"root not authenticated: no signed head at tree size {proof['tree_size']}",
+            else f"root not authenticated: no signed head at tree size {tree_size}",
         )
     if expected is None:
         return AuthenticatedProofResult("unauthenticated", "leaf not bound: no record or leaf hash given")
@@ -208,8 +212,9 @@ def authenticate_consistency(
         verified, why = _verified_heads(head_list, trusted_public_key)
         if why is not None:
             return AuthenticatedProofResult("invalid", why)
-    old = _root_status(verified, proof["old_size"], proof["old_root"])
-    new = _root_status(verified, proof["new_size"], proof["new_root"])
+    old_size, new_size = _as_size(proof["old_size"]), _as_size(proof["new_size"])
+    old = _root_status(verified, old_size, proof["old_root"])
+    new = _root_status(verified, new_size, proof["new_root"])
     for s in (old, new):
         if s not in ("ok", "missing"):
             return AuthenticatedProofResult("invalid", s)
@@ -217,8 +222,8 @@ def authenticate_consistency(
         return AuthenticatedProofResult("unauthenticated", "roots not authenticated: no signed tree head given")
     if old == "missing":
         return AuthenticatedProofResult(
-            "unauthenticated", f"roots not authenticated: no signed head at tree size {proof['old_size']}")
+            "unauthenticated", f"roots not authenticated: no signed head at tree size {old_size}")
     if new == "missing":
         return AuthenticatedProofResult(
-            "unauthenticated", f"roots not authenticated: no signed head at tree size {proof['new_size']}")
+            "unauthenticated", f"roots not authenticated: no signed head at tree size {new_size}")
     return AuthenticatedProofResult("valid")

@@ -1,0 +1,231 @@
+[
+  {
+    "expect": {
+      "exit": 0,
+      "reason": null,
+      "valid": true
+    },
+    "file": "pass/001-head-tree-size-decimal-point.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 0,
+      "reason": null,
+      "valid": true
+    },
+    "file": "pass/002-head-tree-size-exponent.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 0,
+      "reason": null,
+      "status": "valid",
+      "valid": true
+    },
+    "file": "pass/003-inclusion-sizes-decimal-point.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "leaf_hash": "e92c382ecec075a6caa0360296d61501d44518626fef170cc8b8fd9d5a757ab2",
+    "sth": [
+      "support/head-11.json"
+    ],
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 0,
+      "reason": null,
+      "status": "valid",
+      "valid": true
+    },
+    "file": "pass/004-inclusion-against-head-spelled-otherwise.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "leaf_hash": "e92c382ecec075a6caa0360296d61501d44518626fef170cc8b8fd9d5a757ab2",
+    "sth": [
+      "support/head-11-exponent.json"
+    ],
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 0,
+      "reason": null,
+      "status": "valid",
+      "valid": true
+    },
+    "file": "pass/005-consistency-sizes-decimal-point.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "sth": [
+      "support/head-04.json",
+      "support/head-11.json"
+    ],
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 0,
+      "reason": null,
+      "valid": true,
+      "verdict": "consistent"
+    },
+    "file": "pass/006-history-sizes-decimal-point.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "head must carry an integer tree_size",
+      "valid": false
+    },
+    "file": "fail/001-head-tree-size-fraction.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "head must carry an integer tree_size",
+      "valid": false
+    },
+    "file": "fail/002-head-tree-size-past-the-safe-range.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "head must carry an integer tree_size",
+      "valid": false
+    },
+    "file": "fail/003-head-tree-size-true.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "head must carry an integer tree_size",
+      "valid": false
+    },
+    "file": "fail/004-head-tree-size-string.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "tree_size must be a positive integer",
+      "status": "invalid",
+      "valid": false
+    },
+    "file": "fail/005-inclusion-tree-size-fraction.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "leaf_hash": "e92c382ecec075a6caa0360296d61501d44518626fef170cc8b8fd9d5a757ab2",
+    "sth": [
+      "support/head-11.json"
+    ],
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "leaf_index must be an integer inside the tree",
+      "status": "invalid",
+      "valid": false
+    },
+    "file": "fail/006-inclusion-leaf-index-true.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "leaf_hash": "423c2c5eb301b5064f6c47d2457c72aadd5e806c2adeb570c8b72c0432c67262",
+    "sth": [
+      "support/head-11.json"
+    ],
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "tree_size must be a positive integer",
+      "status": "invalid",
+      "valid": false
+    },
+    "file": "fail/007-inclusion-tree-size-string.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "leaf_hash": "e92c382ecec075a6caa0360296d61501d44518626fef170cc8b8fd9d5a757ab2",
+    "sth": [
+      "support/head-11.json"
+    ],
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "old_size must be a positive integer",
+      "status": "invalid",
+      "valid": false
+    },
+    "file": "fail/008-consistency-old-size-fraction.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "sth": [
+      "support/head-04.json",
+      "support/head-11.json"
+    ],
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "consistency 0: an endpoint is not a signed head in this bundle",
+      "valid": false,
+      "verdict": "unsigned_root"
+    },
+    "file": "fail/009-history-consistency-old-size-true.json",
+    "key": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+    "tool": "proof"
+  },
+  {
+    "expect": {
+      "exit": 0,
+      "reason": null,
+      "verdict": "PASS"
+    },
+    "file": "pass/007-witnessed-sizes-decimal-point.json",
+    "key": "yV38x5N4n1PvEq7F8dcmoYtfhu4S_8qI9p8e2cRYJeA",
+    "tolerance_seconds": 3600,
+    "tool": "witnessed",
+    "witness_keys": [
+      "1QfKjjEgyJzsREyl34XhIXhDMh5SoEM7T5Sc2eg6-qo"
+    ]
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "records[0].proof does not target the head",
+      "verdict": "FAIL"
+    },
+    "file": "fail/010-witnessed-proof-tree-size-fraction.json",
+    "key": "yV38x5N4n1PvEq7F8dcmoYtfhu4S_8qI9p8e2cRYJeA",
+    "tolerance_seconds": 3600,
+    "tool": "witnessed",
+    "witness_keys": [
+      "1QfKjjEgyJzsREyl34XhIXhDMh5SoEM7T5Sc2eg6-qo"
+    ]
+  },
+  {
+    "expect": {
+      "exit": 1,
+      "reason": "records[0].proof does not target the head",
+      "verdict": "FAIL"
+    },
+    "file": "fail/011-witnessed-proof-tree-size-string.json",
+    "key": "yV38x5N4n1PvEq7F8dcmoYtfhu4S_8qI9p8e2cRYJeA",
+    "tolerance_seconds": 3600,
+    "tool": "witnessed",
+    "witness_keys": [
+      "1QfKjjEgyJzsREyl34XhIXhDMh5SoEM7T5Sc2eg6-qo"
+    ]
+  }
+]

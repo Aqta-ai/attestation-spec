@@ -40,6 +40,7 @@ from .chain import (
 from .complete import check_record_of_kind, record_leaf
 from .transparency import (
     _MAX_SAFE_SIZE,
+    _as_size,
     verify_consistency_proof,
     verify_inclusion_proof,
     verify_signed_tree_head,
@@ -63,6 +64,18 @@ def statement_hash(w: Mapping) -> str:
 
 def _is_int(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _as_int(v: Any) -> Optional[int]:
+    """The integer a JSON number names, or None. 11 and 11.0 are one number, and the TypeScript profile cannot
+    tell them apart, so an integer-valued float is read as its integer (1.5.1). bool is refused."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    return None
 
 
 def _later_than(w: str, claimed: str, tolerance: int) -> bool:
@@ -186,7 +199,7 @@ def _verify_witnessed(bundle, pinned, witness_keys, tol) -> ChainResult:
         fail("head must be a public tree head")
     if not verify_signed_tree_head(head, pinned).valid:
         fail("head does not verify under the pinned key")
-    size, root = head["tree_size"], head["root_hash"]
+    size, root = _as_size(head["tree_size"]), head["root_hash"]
 
     # 4. Witness statements: each one, then the chain.
     ws = bundle["witnessed"]
@@ -222,7 +235,7 @@ def _verify_witnessed(bundle, pinned, witness_keys, tol) -> ChainResult:
     sizes = {int(w["tree_size"]) for w in ws}
     cons = bundle["consistency"]
     for j, c in enumerate(cons):
-        if not isinstance(c, Mapping) or not _is_int(c.get("old_size")) or c["old_size"] not in sizes:
+        if not isinstance(c, Mapping) or _as_int(c.get("old_size")) not in sizes:
             fail(f"consistency[{j}] does not start at a witnessed head")
     for i, w in enumerate(ws):
         ws_size = int(w["tree_size"])
@@ -230,11 +243,11 @@ def _verify_witnessed(bundle, pinned, witness_keys, tol) -> ChainResult:
             if w["root_hash"] != root:
                 fail(f"witnessed[{i}] and the head name one size with different roots")
             continue
-        c = next((c for c in cons if c["old_size"] == ws_size), None)
+        c = next((c for c in cons if _as_int(c["old_size"]) == ws_size), None)
         if c is None:
             incomplete.append(f"no consistency proof from witnessed[{i}] to the head")
             continue
-        if c.get("old_root") != w["root_hash"] or not _is_int(c.get("new_size")) or c["new_size"] != size \
+        if c.get("old_root") != w["root_hash"] or _as_int(c.get("new_size")) != size \
                 or c.get("new_root") != root:
             fail(f"the consistency proof for witnessed[{i}] does not join it to the head")
         if not verify_consistency_proof(c).valid:
@@ -253,14 +266,14 @@ def _verify_witnessed(bundle, pinned, witness_keys, tol) -> ChainResult:
         if why is not None:
             fail(f"records[{i}]: {why}")
         p = item["proof"]
-        if (not isinstance(p, Mapping) or not _is_int(p.get("tree_size")) or p["tree_size"] != size
+        if (not isinstance(p, Mapping) or _as_int(p.get("tree_size")) != size
                 or p.get("root_hash") != root):
             fail(f"records[{i}].proof does not target the head")
         if p.get("leaf_hash") != record_leaf(kind, rec).hex():
             fail(f"records[{i}].proof is for a different leaf")
         if not verify_inclusion_proof(p).valid:
             fail(f"records[{i}].proof does not verify")
-        index = p["leaf_index"]
+        index = _as_size(p["leaf_index"])
         claimed = rec["timestamp"]
         k = next((k for k, w in enumerate(ws) if int(w["tree_size"]) > index), None)
         if k is None:

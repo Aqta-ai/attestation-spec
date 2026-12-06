@@ -23,6 +23,40 @@ own versioning contract described in [CONFORMANCE.md](./CONFORMANCE.md).
   but the pattern is shared by every record type and profile, so it belongs with the batch above
   rather than in a patch. `:60` stays accepted, since leap seconds cannot be known offline.
 
+## [1.5.1] - 2026-12-06
+
+One fix, in the Python verifier only. The TypeScript verifier's behaviour is unchanged. No record format and no
+wire format changes, and neither verifier accepts anything in 1.5.1 that both refused in 1.5.0.
+
+### Fixed
+
+- **The two verifiers disagreed on a size written as `11.0` or `1.1e1`.** A JSON number has more than one
+  spelling. A JavaScript parser returns the same value for `11`, `11.0` and `1.1e1`, so the TypeScript verifier
+  accepts all three. A Python parser returns a float for the last two, and the Python verifier required an `int`,
+  so it refused a signed tree head, an inclusion proof, a consistency proof, a history bundle or a `witnessed`
+  bundle that TypeScript accepted, with `head must carry an integer tree_size` and its siblings. Python now reads
+  `tree_size`, `leaf_index`, `old_size` and `new_size` through one helper: an integer, or a finite integer-valued
+  float, from 0 to 2^53 - 1, is that integer; anything else, booleans included, is refused. The integer is what
+  enters the signed head preimage, where `str(11.0)` would have written `11.0`. Python was the stricter side, so
+  this was a false refusal and never a false acceptance. Reported by review, not seen in issued data: the
+  reference issuer writes sizes as plain integers.
+- **A history bundle whose consistency proof carried `true` as a size got two different verdicts.** In Python
+  `True == 1`, so `"old_size": true` matched a signed head of size 1 and the bundle was reported as `fork`;
+  TypeScript compared strictly and reported `unsigned_root`. Python now reports `unsigned_root`. Both verdicts
+  were refusals. Found by the sweep below, pinned by `number-spelling/fail/009`.
+- `aqta_verify_receipt.__version__` said `1.4.4` in the 1.5.0 wheel. It now matches the package version.
+
+### Added
+
+- `test-vectors/number-spelling/`: 7 passing and 11 failing vectors with a manifest of the exact command-line
+  arguments, exit code, verdict and reason for each. They are written as text by
+  `scripts/make-number-spelling-vectors.py`, because a JSON serialiser will not write `11.0`.
+- `scripts/number-spelling-interop-sweep.mjs`, in CI with the other sweeps. It rewrites every numeric member of
+  the head, proof, history and `witnessed` vectors in each spelling and gives both implementations the bytes.
+  Earlier sweeps parsed each vector in JavaScript and handed Python the re-serialised result, which writes `11`
+  whatever the file said, so they could not see this class.
+- WITNESS-v1 section 7.2 gains one normative sentence on how a size in a head or proof wrapper is read.
+
 ## [1.5.0] - 2026-12-05
 
 Open verification of Seal's post-quantum companion signatures. Additive and opt-in: without

@@ -218,6 +218,16 @@ jobs:
         # after both accepted up to 16 spellings of one signature.
         run: node scripts/b64url-interop-sweep.mjs
 
+      - name: Number spelling cross-implementation sweep
+        # 11, 11.0 and 1.1e1 are one JSON number. A JavaScript parser returns
+        # the same value for all three; a Python parser returns a float for
+        # two of them, and until 1.5.1 the Python proof verifier refused those.
+        # Every numeric member of every head, proof, history and witnessed
+        # vector, rewritten in each spelling and given to both implementations
+        # as BYTES. The sweeps above hand Python a re-serialised copy, which
+        # erases the spelling. Added 6 Dec 2026.
+        run: node scripts/number-spelling-interop-sweep.mjs
+
       - name: Transparency proof differential fuzz (size and cursor boundaries)
         # Mints valid proofs across 2^31, 2^32 and 2^53 and mutates them, then
         # requires both proof verifiers to agree. Added after two reported

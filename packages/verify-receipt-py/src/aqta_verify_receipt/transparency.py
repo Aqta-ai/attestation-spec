@@ -72,14 +72,38 @@ def _unhex(value: Any) -> bytes:
 _MAX_SAFE_SIZE = 2**53 - 1
 
 
+def _as_size(value: Any) -> Optional[int]:
+    """The size or index a JSON number names, as an int, or None.
+
+    A JSON number has more than one spelling: 11, 11.0 and 1.1e1 are one
+    number. The JavaScript parser returns the same value for all three, so the
+    TypeScript verifier never sees the spelling. Python's parser returns an
+    int for the first and a float for the other two, and until 1.5.1 this
+    module required an int: a head or proof whose size was written 11.0
+    verified in TypeScript and was refused here. The rule both now follow: an
+    integer-valued number inside the safe range is accepted and read as that
+    integer; anything else is refused.
+
+    Every caller must use the returned int, never the original value. The
+    signed head preimage carries the size in decimal, and str(11.0) is "11.0".
+
+    bool is an int subclass in Python, so it is refused first, or True would
+    pass as the integer 1 and a tree could have a size of "true".
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value if 0 <= value <= _MAX_SAFE_SIZE else None
+    if isinstance(value, float):
+        # NaN and the infinities are not integers; -0.0 is the integer 0, as it
+        # is in JavaScript. The comparison with _MAX_SAFE_SIZE is exact.
+        if value.is_integer() and 0 <= value <= _MAX_SAFE_SIZE:
+            return int(value)
+    return None
+
+
 def _is_size(value: Any) -> bool:
-    # bool is an int subclass in Python, so exclude it explicitly or True
-    # would pass as the integer 1 and a tree could have a size of "true".
-    return (
-        isinstance(value, int)
-        and not isinstance(value, bool)
-        and 0 <= value <= _MAX_SAFE_SIZE
-    )
+    return _as_size(value) is not None
 
 
 def verify_inclusion_proof(proof: Mapping[str, Any]) -> ProofResult:
@@ -92,9 +116,11 @@ def verify_inclusion_proof(proof: Mapping[str, Any]) -> ProofResult:
     """
     if not isinstance(proof, Mapping):
         return ProofResult(False, "proof is not an object")
-    if not _is_size(proof.get("tree_size")) or proof["tree_size"] < 1:
+    tree_size = _as_size(proof.get("tree_size"))
+    if tree_size is None or tree_size < 1:
         return ProofResult(False, "tree_size must be a positive integer")
-    if not _is_size(proof.get("leaf_index")) or proof["leaf_index"] >= proof["tree_size"]:
+    leaf_index = _as_size(proof.get("leaf_index"))
+    if leaf_index is None or leaf_index >= tree_size:
         return ProofResult(False, "leaf_index must be an integer inside the tree")
     if not isinstance(proof.get("audit_path"), Sequence) or isinstance(proof["audit_path"], (str, bytes)):
         return ProofResult(False, "audit_path must be an array")
@@ -108,8 +134,8 @@ def verify_inclusion_proof(proof: Mapping[str, Any]) -> ProofResult:
     if len(leaf) != 32 or len(root) != 32 or any(len(n) != 32 for n in path):
         return ProofResult(False, "every hash must be 32 bytes")
 
-    fn = proof["leaf_index"]
-    sn = proof["tree_size"] - 1
+    fn = leaf_index
+    sn = tree_size - 1
     r = leaf
 
     for sibling in path:
@@ -141,9 +167,11 @@ def verify_consistency_proof(proof: Mapping[str, Any]) -> ProofResult:
     """
     if not isinstance(proof, Mapping):
         return ProofResult(False, "proof is not an object")
-    if not _is_size(proof.get("old_size")) or proof["old_size"] < 1:
+    old_size = _as_size(proof.get("old_size"))
+    if old_size is None or old_size < 1:
         return ProofResult(False, "old_size must be a positive integer")
-    if not _is_size(proof.get("new_size")) or proof["new_size"] < proof["old_size"]:
+    new_size = _as_size(proof.get("new_size"))
+    if new_size is None or new_size < old_size:
         return ProofResult(False, "new_size must be an integer at least old_size")
     if not isinstance(proof.get("consistency_path"), Sequence) or isinstance(
         proof["consistency_path"], (str, bytes)
@@ -158,9 +186,6 @@ def verify_consistency_proof(proof: Mapping[str, Any]) -> ProofResult:
         return ProofResult(False, "hashes must be lowercase hex")
     if len(old_root) != 32 or len(new_root) != 32 or any(len(n) != 32 for n in nodes):
         return ProofResult(False, "every hash must be 32 bytes")
-
-    old_size = proof["old_size"]
-    new_size = proof["new_size"]
 
     if old_size == new_size:
         # Nothing was appended, so the roots must match and a path would be noise.
@@ -230,14 +255,17 @@ def verify_signed_tree_head(head: Mapping[str, Any], trusted_public_key: str) ->
     # checked. A public head that also carries an org_id is a contradiction and
     # is refused.
     is_public = head.get("log") == "public"
+    # The normalised int, never head["tree_size"]: the signed bytes below carry
+    # the size in decimal, and a size spelled 11.0 must sign as "11".
+    tree_size = _as_size(head.get("tree_size"))
     if is_public:
         if head.get("org_id") is not None:
             return ProofResult(False, "a public head must not carry org_id")
-        if not _is_size(head.get("tree_size")):
+        if tree_size is None:
             return ProofResult(False, "head must carry an integer tree_size")
         if not isinstance(head.get("timestamp"), str) or not head["timestamp"]:
             return ProofResult(False, "a public head must carry a timestamp")
-    elif not isinstance(head.get("org_id"), str) or not _is_size(head.get("tree_size")):
+    elif not isinstance(head.get("org_id"), str) or tree_size is None:
         return ProofResult(False, "head must carry org_id and an integer tree_size")
     if not isinstance(head.get("root_hash"), str) or not isinstance(head.get("signature"), str):
         return ProofResult(False, "head must carry root_hash and signature")
@@ -263,14 +291,14 @@ def verify_signed_tree_head(head: Mapping[str, Any], trusted_public_key: str) ->
         # PUBLIC_STH_PREFIX || ascii(tree_size) || "|" || root || "|" || ts
         signed = (
             b"aqta-sth-public-v1|"
-            + str(head["tree_size"]).encode()
+            + str(tree_size).encode()
             + b"|"
             + root
             + b"|"
             + head["timestamp"].encode("utf-8")
         )
     else:
-        signed = b"aqta-sth-v1|" + head["org_id"].encode("utf-8") + b"|" + str(head["tree_size"]).encode() + b"|" + root
+        signed = b"aqta-sth-v1|" + head["org_id"].encode("utf-8") + b"|" + str(tree_size).encode() + b"|" + root
 
     import base64
 
@@ -351,7 +379,7 @@ def assess_history(bundle: Mapping[str, Any], trusted_public_key: str) -> Histor
             return fail("invalid_head", f"head {i}: {r.reason or 'verification failed'}")
         if not _TIMESTAMP.fullmatch(h["timestamp"]):
             return fail("invalid_head", f"head {i}: timestamp must be YYYY-MM-DDTHH:MM:SSZ")
-        heads.append((h["tree_size"], h["root_hash"].lower(), h["timestamp"]))
+        heads.append((_as_size(h["tree_size"]), h["root_hash"].lower(), h["timestamp"]))
 
     # 2. Equivocation: one size, two roots, both signed.
     for i in range(len(heads)):
@@ -360,10 +388,14 @@ def assess_history(bundle: Mapping[str, Any], trusted_public_key: str) -> Histor
                 return fail("equivocation", f"heads {i} and {j} are both signed at size {heads[i][0]} with different roots")
 
     def head_for(size: Any, root: Any):
-        if not isinstance(root, str):
+        # Compare normalised sizes. A bare == would let the JSON value true
+        # match a head of size 1 (bool is an int here), where the TypeScript
+        # strict comparison finds no head: the two named different verdicts.
+        n = _as_size(size)
+        if n is None or not isinstance(root, str):
             return None
         for h in heads:
-            if h[0] == size and h[1] == root.lower():
+            if h[0] == n and h[1] == root.lower():
                 return h
         return None
 

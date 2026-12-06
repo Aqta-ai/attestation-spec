@@ -90,6 +90,12 @@ in whole seconds (a non-negative integer; default 3600).
      "consistency": [<RFC 6962 consistency proofs>], "records": [{"kind": "action"|"use"|"checkpoint",
      "record": {...}, "proof": <inclusion proof against head>}]}
 
+In a head or proof JSON wrapper, here and wherever a verifier reads one on its own, each of `tree_size`, `leaf_index`,
+`old_size` and `new_size` MUST be a JSON number whose value is an integer from 0 to 2^53 - 1; a verifier MUST accept
+such a number however it is spelled (`11`, `11.0` and `1.1e1` are one size), MUST use the integer wherever the size
+enters a signed preimage or a comparison, and MUST refuse any other value, including a non-integer, a string and a
+boolean.
+
 ### 7.3 Checks, in order
 
 First FAIL wins; INCOMPLETE reasons are collected.
@@ -130,3 +136,4 @@ never logged (CHECKPOINT-v1, EXECUTION-v1).
 ## 9. Change log
 
 - 2026-10-22: first draft.
+- 2026-12-06: section 7.2 states how a size in a head or proof wrapper is read (verifier 1.5.1). No wire change.
