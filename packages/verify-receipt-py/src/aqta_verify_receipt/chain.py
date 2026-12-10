@@ -20,7 +20,7 @@ from typing import Any, List, Mapping, Optional, Sequence
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-from .verifier import _ED25519_L  # noqa: E402
+from .verifier import _ED25519_L, _small_order_point  # noqa: E402
 from .verifier import (
     _HEX64,
     _RFC3339_OFFSET,
@@ -88,6 +88,8 @@ def _signature_ok(payload: Mapping, signature: Any, public_key: Any) -> Optional
     # refuses it; checking here as TypeScript does keeps the two independent of
     # one library's behaviour.
     if int.from_bytes(sig[32:], "little") >= _ED25519_L:
+        return "signature check failed"
+    if _small_order_point(pub) or _small_order_point(sig[:32]):
         return "signature check failed"
     try:
         Ed25519PublicKey.from_public_bytes(pub).verify(sig, canonical)

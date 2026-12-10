@@ -34,6 +34,7 @@ _NODE_PREFIX = b"\x01"
 # `\d` matches any Unicode decimal digit, where JavaScript's do neither.
 _HEX = re.compile(r"^[0-9a-f]*$", re.ASCII)
 from ._b64url import _is_canonical_b64url  # noqa: E402
+from .verifier import _small_order_point  # noqa: E402
 # A surrogate code point in a Python str has no UTF-8 encoding.
 _SURROGATE = re.compile(r"[\ud800-\udfff]")
 
@@ -318,6 +319,8 @@ def verify_signed_tree_head(head: Mapping[str, Any], trusted_public_key: str) ->
     # test it until 1.4.4 and accepted a head signature with L added to S; both
     # now refuse it explicitly, with this reason.
     if int.from_bytes(sig[32:], "little") >= _ED25519_L:
+        return ProofResult(False, "tree head signature check failed")
+    if _small_order_point(pub) or _small_order_point(sig[:32]):
         return ProofResult(False, "tree head signature check failed")
 
     try:

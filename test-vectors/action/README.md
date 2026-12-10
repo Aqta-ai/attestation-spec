@@ -64,6 +64,7 @@ reference verifiers before release.
 | 026-signature-scalar-plus-l | Genuine signature with L added to S. `non-canonical signature scalar` in both since 1.4.4. |
 | 027-unknown-fields-integer-like | Unknown members `9` and `10`. `unknown top-level field: 10` (first by UTF-16 code unit). |
 | 028-unknown-fields-non-bmp | Unknown members U+E000 and U+1F600. Names U+1F600 (first by UTF-16 code unit). |
+| 029-small-order-public-key | Identity point as `public_key` and as R, S = 0. Pinned to its own key: `small-order public key`; accepted that way before 1.5.3. |
 
 ## Regenerating
 

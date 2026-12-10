@@ -135,6 +135,23 @@ def _canonical_scalar(sig: bytes) -> bool:
     return int.from_bytes(sig[32:64], "little") < _ED25519_L
 
 
+# Curve25519 field prime, and y of the order-8 point whose encoding begins c717.
+_ED25519_P = 2**255 - 19
+_ED25519_Y8 = 0x7A03AC9277FDC74EC6CC392CFA53202A0F67100D760B3CBA4FD84D3D706A17C7
+_SMALL_ORDER_Y = frozenset({0, 1, _ED25519_P - 1, _ED25519_Y8, _ED25519_P - _ED25519_Y8})
+
+
+def _small_order_point(enc: bytes) -> bool:
+    """True when a 32-byte Edwards encoding names a point of order 1, 2, 4 or 8.
+
+    The sign bit is cleared and y reduced mod p, so non-canonical spellings are
+    caught too. A small-order public key lets S = 0 verify for any message; a
+    small-order R is refused with it, as libsodium does (Chalkias et al.,
+    eprint 2020/1244). Same integer rule as TypeScript's smallOrderPoint."""
+    y = (int.from_bytes(enc[:32], "little") & ((1 << 255) - 1)) % _ED25519_P
+    return y in _SMALL_ORDER_Y
+
+
 def _js_number(x: float) -> str:
     """ECMA-262 Number::toString, which is what RFC 8785 (JCS) 3.2.2.3 requires.
 
@@ -343,6 +360,10 @@ def _verify_signed_envelope(
         return VerifyResult(False, "public key length != 32 bytes")
     if not _canonical_scalar(sig):
         return VerifyResult(False, "non-canonical signature scalar")
+    if _small_order_point(pub):
+        return VerifyResult(False, "small-order public key")
+    if _small_order_point(sig[:32]):
+        return VerifyResult(False, "small-order signature R")
 
     try:
         Ed25519PublicKey.from_public_bytes(pub).verify(sig, canonical)
@@ -460,6 +481,10 @@ def _verify_action_record(
         return VerifyResult(False, "public key length != 32 bytes")
     if not _canonical_scalar(sig):
         return VerifyResult(False, "non-canonical signature scalar")
+    if _small_order_point(pub):
+        return VerifyResult(False, "small-order public key")
+    if _small_order_point(sig[:32]):
+        return VerifyResult(False, "small-order signature R")
 
     try:
         Ed25519PublicKey.from_public_bytes(pub).verify(sig, canonical)
@@ -698,6 +723,10 @@ def verify_receipt(
         return VerifyResult(False, "public key length != 32 bytes")
     if not _canonical_scalar(sig):
         return VerifyResult(False, "non-canonical signature scalar")
+    if _small_order_point(pub):
+        return VerifyResult(False, "small-order public key")
+    if _small_order_point(sig[:32]):
+        return VerifyResult(False, "small-order signature R")
 
     try:
         Ed25519PublicKey.from_public_bytes(pub).verify(sig, canonical)

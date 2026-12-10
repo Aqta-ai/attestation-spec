@@ -1,6 +1,6 @@
 {
   "name": "aqta-verify-receipt",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "Offline CLI and library for Seal records: ATTESTATION-v1 for what an AI decided, ACTION-v1 for what an agent was allowed to do, refusals included. Ed25519, checked against a published key with no account and no Aqta server.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -16,7 +16,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "test": "node --test dist/index.test.js dist/envelope.test.js dist/action.test.js dist/transparency-history.test.js dist/string-checks.test.js dist/chain.test.js dist/e79.test.js dist/cli-pretty.test.js dist/b64url.test.js dist/cli-safety.test.js dist/proof-auth.test.js dist/pq-record.test.js dist/number-spelling.test.js",
+    "test": "node --test dist/index.test.js dist/envelope.test.js dist/action.test.js dist/transparency-history.test.js dist/string-checks.test.js dist/chain.test.js dist/e79.test.js dist/cli-pretty.test.js dist/b64url.test.js dist/cli-safety.test.js dist/proof-auth.test.js dist/pq-record.test.js dist/number-spelling.test.js dist/small-order.test.js",
     "prepublishOnly": "npm run build"
   },
   "keywords": [

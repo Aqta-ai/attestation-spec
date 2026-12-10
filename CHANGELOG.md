@@ -23,6 +23,22 @@ own versioning contract described in [CONFORMANCE.md](./CONFORMANCE.md).
   but the pattern is shared by every record type and profile, so it belongs with the batch above
   rather than in a patch. `:60` stays accepted, since leap seconds cannot be known offline.
 
+## [1.5.3] - 2026-12-10
+
+### Security (both verifiers)
+
+- **Small-order Ed25519 points are refused.** A public key of order 1, 2, 4 or 8 lets a signature with
+  S = 0 satisfy the cofactorless check for any message. Through 1.5.2 both verifiers accepted 5 of the 16
+  small-order key and R combinations for ACTION-v1 and 4 for ATTESTATION-v1, and agreed on which, when the
+  caller pinned that small-order key itself (Chalkias et al., eprint 2020/1244). A caller pinning Aqta's
+  published key, or any key from a real keypair, was never exposed: the issuer cannot choose a small-order
+  key for it. Both verifiers now refuse a small-order public key (`small-order public key`) and a
+  small-order R (`small-order signature R`) before the signature check, on every receipt, action and
+  foreign-envelope path. The chain profile and signed tree heads refuse them with their existing reasons
+  (`signature check failed`, `tree head signature check failed`). Non-canonical spellings of those points
+  (y + p) are caught as well. New vectors: `invalid/030-small-order-public-key.json`,
+  `action/invalid/029-small-order-public-key.json`; tests in both packages pin all 100 key and R pairs.
+
 ## [1.5.2] - 2026-12-10
 
 ### Fixed (Python)

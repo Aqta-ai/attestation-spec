@@ -107,6 +107,17 @@ function canonicalScalar(sig: Uint8Array): boolean {
   return s < ED25519_L;
 }
 
+/** Same rule as smallOrderPoint in index.ts: y mod p in {0, 1, p-1, Y8, p-Y8}. */
+const ED25519_P = (1n << 255n) - 19n;
+const ED25519_Y8 =
+  0x7a03ac9277fdc74ec6cc392cfa53202a0f67100d760b3cba4fd84d3d706a17c7n;
+function smallOrderPoint(enc: Uint8Array): boolean {
+  let y = 0n;
+  for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(enc[i]);
+  y = (y & ((1n << 255n) - 1n)) % ED25519_P;
+  return y === 0n || y === 1n || y === ED25519_P - 1n || y === ED25519_Y8 || y === ED25519_P - ED25519_Y8;
+}
+
 function isSafeSize(n: unknown): n is number {
   return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 }
@@ -360,6 +371,9 @@ export function verifySignedTreeHead(head: unknown, trustedPublicKey: string): P
   // library refuses it (red-team review, 5 December 2026). Same reason as a
   // failed signature, which is what the Python verifier says.
   if (!canonicalScalar(sig)) return { valid: false, reason: 'tree head signature check failed' };
+  if (smallOrderPoint(pub) || smallOrderPoint(sig.subarray(0, 32))) {
+    return { valid: false, reason: 'tree head signature check failed' };
+  }
   if (!nacl.sign.detached.verify(signed, sig, pub)) {
     return { valid: false, reason: 'tree head signature check failed' };
   }

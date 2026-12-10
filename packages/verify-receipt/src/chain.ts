@@ -16,7 +16,7 @@ import nacl from 'tweetnacl';
 import { createHash } from 'node:crypto';
 import { _internal, verifyActionRecord } from './index.js';
 
-const { canonicalValue, RFC3339_OFFSET, isCanonicalB64url, base64urlDecode, canonicalScalar } = _internal;
+const { canonicalValue, RFC3339_OFFSET, isCanonicalB64url, base64urlDecode, canonicalScalar, smallOrderPoint } = _internal;
 
 export type ChainVerdict = 'PASS' | 'FAIL' | 'INCOMPLETE';
 export interface ChainResult {
@@ -101,6 +101,7 @@ function signatureReason(payload: Obj, signature: unknown, publicKey: unknown): 
   if (sig.length !== 64) return 'signature length != 64 bytes';
   if (pub.length !== 32) return 'public key length != 32 bytes';
   if (!canonicalScalar(sig)) return 'signature check failed';
+  if (smallOrderPoint(pub) || smallOrderPoint(sig.subarray(0, 32))) return 'signature check failed';
   try {
     if (!nacl.sign.detached.verify(canonical, sig, pub)) return 'signature check failed';
   } catch {

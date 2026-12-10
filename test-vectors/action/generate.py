@@ -313,6 +313,15 @@ def generate_invalid() -> None:
     _write(INVALID, "027-unknown-fields-integer-like.json", _resigned(0x2B, **{"9": "x", "10": "y"}))
     _write(INVALID, "028-unknown-fields-non-bmp.json", _resigned(0x2C, **{"\uE000": "x", "\U0001F600": "y"}))
 
+    # 029, added 10 December 2026: identity point as public key and R, S = 0.
+    # Verifies for any message under a cofactorless check that pins this key;
+    # refused as `small-order public key` since 1.5.3.
+    identity = bytes([1]) + bytes(31)
+    r = base(0x2D)
+    r["public_key"] = _b64x.urlsafe_b64encode(identity).decode().rstrip("=")
+    r["signature"] = _b64x.urlsafe_b64encode(identity + bytes(32)).decode().rstrip("=")
+    _write(INVALID, "029-small-order-public-key.json", r)
+
 if __name__ == "__main__":
     print(f"ACTION-v1 vector key: {ISSUER.public_key_b64}")
     generate_valid()

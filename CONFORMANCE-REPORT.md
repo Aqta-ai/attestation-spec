@@ -4,11 +4,11 @@
 
 | | |
 |---|---|
-| Release | 1.4.4 |
-| Generated | 2026-12-04 |
-| Vectors | 39 (10 valid, 29 adversarial) |
-| Implementations agree | **39/39** |
-| Verdicts match specification | **39/39** |
+| Release | 1.5.3 |
+| Generated | 2026-12-10 |
+| Vectors | 40 (10 valid, 30 adversarial) |
+| Implementations agree | **40/40** |
+| Verdicts match specification | **40/40** |
 
 Two separately written verifiers, TypeScript (npm) and Python (PyPI), run
 against the same published vectors with the same pinned key.
@@ -20,7 +20,7 @@ against the same published vectors with the same pinned key.
 | Failure class | Vectors |
 |---|---:|
 | Encoding violation | 5 |
-| Other | 4 |
+| Other | 5 |
 | Timestamp violation | 4 |
 | Type violation | 3 |
 | Digest violation | 2 |
@@ -78,6 +78,7 @@ against the same published vectors with the same pinned key.
 | `027-several-missing-fields.json` | invalid | reject | reject | yes |
 | `028-unknown-fields-integer-like.json` | invalid | reject | reject | yes |
 | `029-unknown-fields-non-bmp.json` | invalid | reject | reject | yes |
+| `030-small-order-public-key.json` | invalid | reject | reject | yes |
 
 ## Reproducing this
 

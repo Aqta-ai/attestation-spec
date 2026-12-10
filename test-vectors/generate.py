@@ -404,6 +404,18 @@ def main() -> None:
         _sign_raw(_base_payload(**{"\uE000": "x", "\U0001F600": "y"})),
     )
 
+    # 030, added 10 December 2026. The identity point as public key and as R,
+    # with S = 0: the cofactorless equation holds for any message, so a verifier
+    # that pins this key without a small-order check accepts it (1.5.2 did).
+    # Both verifiers now refuse it as `small-order public key`; with the vector
+    # key pinned it is refused before that, as a key mismatch.
+    identity = bytes([1]) + bytes(31)
+    _write(
+        "invalid/030-small-order-public-key.json",
+        {**base, "public_key": _ref._b64url_encode(identity),
+         "signature": _ref._b64url_encode(identity + bytes(32))},
+    )
+
     print()
     print("All vectors written to test-vectors/.")
     print("Run your verifier against valid/*.json (MUST return valid)")

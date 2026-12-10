@@ -76,6 +76,7 @@ Each file encodes exactly one failure mode. A verifier MUST reject.
 | [`invalid/027-several-missing-fields.json`](./invalid/027-several-missing-fields.json) | `trace_id`, `org_id`, `model` and `timestamp` absent | `missing required field: trace_id`: the first in section 4 order. Python named a hash-seed-dependent field before 1.4.4 |
 | [`invalid/028-unknown-fields-integer-like.json`](./invalid/028-unknown-fields-integer-like.json) | Unknown members `9` and `10` | `unknown top-level field: 10`, the first by UTF-16 code unit. TypeScript named `9` (insertion order) before 1.4.4 |
 | [`invalid/029-unknown-fields-non-bmp.json`](./invalid/029-unknown-fields-non-bmp.json) | Unknown members U+E000 and U+1F600 | Names U+1F600, first by UTF-16 code unit. Python named U+E000 (code point order) before 1.4.4 |
+| [`invalid/030-small-order-public-key.json`](./invalid/030-small-order-public-key.json) | Identity point as `public_key` and as R, with S = 0 | Pinned to its own key: `small-order public key`. Pinned to the vector key: `public_key does not match trusted key`. Accepted under its own pinned key before 1.5.3 |
 
 ## Cases that cannot be shipped as vectors
 

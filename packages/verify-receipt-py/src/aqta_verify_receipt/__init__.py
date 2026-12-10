@@ -38,7 +38,7 @@ __all__ = [
     "fetch_published_public_key",
     "VerifyResult",
 ]
-__version__ = "1.5.2"
+__version__ = "1.5.3"
 
 from .transparency import (  # noqa: E402,F401
     ProofResult,

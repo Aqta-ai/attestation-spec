@@ -337,6 +337,29 @@ function canonicalScalar(sig: Uint8Array): boolean {
   return s < ED25519_L;
 }
 
+/** Curve25519 field prime p = 2^255 - 19. */
+const ED25519_P = (1n << 255n) - 19n;
+/** y of the order-8 point whose encoding begins c717 (RFC 8032 Edwards form). */
+const ED25519_Y8 =
+  0x7a03ac9277fdc74ec6cc392cfa53202a0f67100d760b3cba4fd84d3d706a17c7n;
+
+/**
+ * True when a 32-byte Edwards encoding names a point of order 1, 2, 4 or 8.
+ *
+ * The eight such points have y in {0, 1, p-1, Y8, p-Y8}. The sign bit is
+ * cleared and y reduced mod p, so non-canonical spellings (y + p) are caught
+ * as well. A small-order public key lets a signature with S = 0 verify for any
+ * message; a small-order R is refused alongside it, as libsodium does. Taming
+ * the many EdDSAs, Chalkias et al., eprint 2020/1244. Pure integer arithmetic,
+ * so the Python verifier applies the identical rule (`_small_order_point`).
+ */
+function smallOrderPoint(enc: Uint8Array): boolean {
+  let y = 0n;
+  for (let i = 31; i >= 0; i--) y = (y << 8n) | BigInt(enc[i]);
+  y = (y & ((1n << 255n) - 1n)) % ED25519_P;
+  return y === 0n || y === 1n || y === ED25519_P - 1n || y === ED25519_Y8 || y === ED25519_P - ED25519_Y8;
+}
+
 /**
  * Signature check shared by every envelope.
  *
@@ -390,6 +413,12 @@ function verifySignedEnvelope(
     if (pub.length !== 32) return { valid: false, reason: 'public key length != 32 bytes' };
     if (!canonicalScalar(sig)) {
       return { valid: false, reason: 'non-canonical signature scalar' };
+    }
+    if (smallOrderPoint(pub)) {
+      return { valid: false, reason: 'small-order public key' };
+    }
+    if (smallOrderPoint(sig.subarray(0, 32))) {
+      return { valid: false, reason: 'small-order signature R' };
     }
     if (!nacl.sign.detached.verify(canonical, sig, pub)) {
       return { valid: false, reason: 'signature check failed' };
@@ -586,6 +615,12 @@ export function verifyReceipt(
     if (!canonicalScalar(sig)) {
       return { valid: false, reason: 'non-canonical signature scalar' };
     }
+    if (smallOrderPoint(pub)) {
+      return { valid: false, reason: 'small-order public key' };
+    }
+    if (smallOrderPoint(sig.subarray(0, 32))) {
+      return { valid: false, reason: 'small-order signature R' };
+    }
     const ok = nacl.sign.detached.verify(canonical, sig, pub);
     if (!ok) {
       return { valid: false, reason: 'signature check failed' };
@@ -727,6 +762,12 @@ function verifyActionV1(
     if (!canonicalScalar(sig)) {
       return { valid: false, reason: 'non-canonical signature scalar' };
     }
+    if (smallOrderPoint(pub)) {
+      return { valid: false, reason: 'small-order public key' };
+    }
+    if (smallOrderPoint(sig.subarray(0, 32))) {
+      return { valid: false, reason: 'small-order signature R' };
+    }
     const ok = nacl.sign.detached.verify(canonical, sig, pub);
     if (!ok) {
       return { valid: false, reason: 'signature check failed' };
@@ -814,6 +855,7 @@ export const _internal = {
   isCanonicalB64url,
   base64urlDecode,
   canonicalScalar,
+  smallOrderPoint,
 };
 
 /**
