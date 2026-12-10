@@ -23,7 +23,7 @@ own versioning contract described in [CONFORMANCE.md](./CONFORMANCE.md).
   but the pattern is shared by every record type and profile, so it belongs with the batch above
   rather than in a patch. `:60` stays accepted, since leap seconds cannot be known offline.
 
-## [1.5.2] - unreleased
+## [1.5.2] - 2026-12-10
 
 ### Fixed (Python)
 
