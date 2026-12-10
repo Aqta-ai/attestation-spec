@@ -23,6 +23,20 @@ own versioning contract described in [CONFORMANCE.md](./CONFORMANCE.md).
   but the pattern is shared by every record type and profile, so it belongs with the batch above
   rather than in a patch. `:60` stays accepted, since leap seconds cannot be known offline.
 
+## [1.5.2] - unreleased
+
+### Fixed (Python)
+
+- **The pyca/cryptography floor rises from 47.0.0 to 48.0.0.** On macOS arm64, the 47.0.0 wheel imports
+  `cryptography.hazmat.primitives.asymmetric.mldsa` but raises `UnsupportedAlgorithm` on every key load, so
+  1.5.1 reported a valid PQ-RECORD-v1 companion as `post-quantum signature check failed`. The failure
+  direction was a reject, never an accept. Linux and Windows 47.0.0 wheels were not tested.
+- **An ML-DSA build that cannot load keys is now reported as unavailable**, with the reason
+  `ML-DSA-87 unavailable in this cryptography build: needs cryptography 48.0.0 or later`, not as a bad
+  signature. The verdict stays invalid (fail closed). Any other key-load error reads
+  `post-quantum public key could not be loaded`.
+- The TypeScript package changes version only, so both registries stay at the same number.
+
 ## [1.5.1] - 2026-12-06
 
 One fix, in the Python verifier only. The TypeScript verifier's behaviour is unchanged. No record format and no

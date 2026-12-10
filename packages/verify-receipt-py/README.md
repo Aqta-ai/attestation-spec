@@ -170,8 +170,8 @@ Pinning is required by default. Without `--key`, pass `--integrity-only`
 
 ## Dependencies
 
-`cryptography` (>= 47): constant-time Ed25519, and ML-DSA for the `pq-record`
-profile (47.0.0 is the first release with ML-DSA). Nothing else.
+`cryptography` (>= 48): constant-time Ed25519, and ML-DSA for the `pq-record`
+profile (47.0.0 added ML-DSA, but some 47.0.0 wheels cannot load ML-DSA keys, so 48.0.0 is the floor). Nothing else.
 
 ## Chain profile (draft)
 
@@ -222,8 +222,7 @@ validity window at `https://api.aqta.ai/v1/attestation/pq-record-keys`. Without
 `--profile pq-record`, every one of these flags is refused and nothing changes
 from 1.4.x.
 
-ML-DSA comes from pyca/cryptography (47.0.0 or later, the first release with
-ML-DSA). Library: `from aqta_verify_receipt import verify_pq_record`, then
+ML-DSA comes from pyca/cryptography (48.0.0 or later). Library: `from aqta_verify_receipt import verify_pq_record`, then
 `verify_pq_record(record, companion, trusted_public_key=..., trusted_pq_public_key=..., receipt_profile="ACTION-v1", pq_algorithm="ML-DSA-65")`.
 Specification: [spec/PQ-RECORD-v1.md](https://github.com/Aqta-ai/attestation-spec/blob/main/spec/PQ-RECORD-v1.md).
 Vectors: [`test-vectors/pq-record/`](https://github.com/Aqta-ai/attestation-spec/tree/main/test-vectors/pq-record).

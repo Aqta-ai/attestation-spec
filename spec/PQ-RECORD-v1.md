@@ -212,8 +212,8 @@ It does not mean:
 
 TypeScript: `packages/verify-receipt/src/pq-record.ts`, using `@noble/post-quantum` 0.7.1 (pinned exactly; ESM-only,
 so the profile needs Node 20.19 or later and fails closed on older Node). Python:
-`packages/verify-receipt-py/src/aqta_verify_receipt/pq_record.py`, using pyca/cryptography (47.0.0 or later; the
-first release with ML-DSA). Neither implements lattice arithmetic. Both libraries are checked against the NIST ACVP
+`packages/verify-receipt-py/src/aqta_verify_receipt/pq_record.py`, using pyca/cryptography (48.0.0 or later; 47.0.0
+added ML-DSA but some of its wheels cannot load ML-DSA keys). Neither implements lattice arithmetic. Both libraries are checked against the NIST ACVP
 ML-DSA sigVer vectors for the external, pure interface (`test-vectors/pq-record/acvp/`, 30 cases), and the TypeScript
 suite also checks every companion with OpenSSL through `node:crypto` where the runtime provides ML-DSA.
 

@@ -21,7 +21,8 @@ receipt profile and the post-quantum algorithm are named by the caller, never
 inferred from shape or from a length, and the companion must declare the same
 ones.
 
-ML-DSA comes from pyca/cryptography (47.0.0 or later ships it); no lattice
+ML-DSA comes from pyca/cryptography (48.0.0 or later; some 47.0.0 wheels import the
+module but cannot load keys); no lattice
 arithmetic is implemented here. scripts/pq-record-interop-sweep.mjs requires
 this module and the TypeScript one to return the same verdict, statuses and
 reason.
@@ -68,7 +69,9 @@ class PqRecordResult:
 
 def _public_key_class(algorithm: str):
     """The pyca/cryptography public key class, or None when the installed
-    version has no ML-DSA (before 47.0.0): the profile then fails closed."""
+    version has no ML-DSA (before 47.0.0): the profile then fails closed.
+    Some 47.0.0 builds expose the classes but raise UnsupportedAlgorithm on
+    load; that is reported as unavailable too, never as a bad signature."""
     try:
         from cryptography.hazmat.primitives.asymmetric import mldsa
     except ImportError:
@@ -155,10 +158,16 @@ def _check_pq(receipt: dict, companion: Any, profile: str, pinned: Any, pinned_a
         return "invalid", "pq-record is bound to a different receipt"
     cls = _public_key_class(alg)
     if cls is None:
-        return "invalid", f"{alg} unavailable: needs cryptography 47.0.0 or later"
+        return "invalid", f"{alg} unavailable: needs cryptography 48.0.0 or later"
+    try:
+        key = cls.from_public_bytes(pk)
+    except Exception as exc:
+        if type(exc).__name__ == "UnsupportedAlgorithm":
+            return "invalid", f"{alg} unavailable in this cryptography build: needs cryptography 48.0.0 or later"
+        return "invalid", "post-quantum public key could not be loaded"
     try:
         # Pure ML-DSA, empty context (FIPS 204 section 5.3, ctx of length 0).
-        cls.from_public_bytes(pk).verify(sig, pq_record_message(profile, digest, alg))
+        key.verify(sig, pq_record_message(profile, digest, alg))
     except Exception:
         return "invalid", "post-quantum signature check failed"
     return "valid", None

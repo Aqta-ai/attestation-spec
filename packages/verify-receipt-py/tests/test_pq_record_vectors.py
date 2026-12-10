@@ -25,7 +25,7 @@ from aqta_verify_receipt import verify_pq_record  # noqa: E402
 DIR = _REPO_ROOT / "test-vectors" / "pq-record"
 KINDS = {"quantum-ready": "QUANTUM_READY", "classical-only": "CLASSICAL_ONLY", "invalid": "INVALID"}
 mldsa = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.mldsa",
-                            reason="the pq-record profile needs cryptography 47.0.0 or later")
+                            reason="the pq-record profile needs cryptography 48.0.0 or later")
 
 
 def _params():
