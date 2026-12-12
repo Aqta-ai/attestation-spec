@@ -2,11 +2,18 @@
   <img src="https://aqta.ai/brand/seal-mark-512.png" alt="Seal" width="96" height="96" />
 </p>
 
-# ATTESTATION-v1 · ACTION-v1
+# Seal signed decision records
 
-Open formats and reference verifiers for **Seal** records: what an AI
-decided, and what an agent was allowed to do. Ed25519. Offline-verifiable.
-No call to the issuer required.
+When an AI agent requests a payment, what did the gateway allow or refuse?
+Seal records that decision and signs it. Anyone with the record and a trusted
+copy of the issuer's public key can check the signature offline.
+
+Start with a sample receipt. Verify it, change its outcome, then run the
+verifier again to see the signature check fail.
+
+[5-minute walkthrough](./VERIFY-WALKTHROUGH.md) ·
+[What a receipt proves, and what it does not](./WHAT-RECEIPTS-PROVE.md) ·
+[Check a receipt in the browser](https://aqta.ai/verify)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Aqta-ai/attestation-spec/test.yml?branch=main&label=CI)](https://github.com/Aqta-ai/attestation-spec/actions/workflows/test.yml)
 [![PyPI](https://img.shields.io/pypi/v/aqta-verify-receipt.svg)](https://pypi.org/project/aqta-verify-receipt/)
@@ -14,26 +21,7 @@ No call to the issuer required.
 [![Spec CC-BY-4.0](https://img.shields.io/badge/spec-CC--BY--4.0-lightgrey.svg)](./LICENSE-SPEC)
 [![Code Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](./LICENSE)
 
-**[Check a receipt in the browser](https://aqta.ai/verify)** ·
-[ATTESTATION-v1](./spec/ATTESTATION-v1.md) ·
-[ACTION-v1](./spec/ACTION-v1.md) ·
-[5-minute walkthrough](./VERIFY-WALKTHROUGH.md)
-
-The formats are written up for the IETF as an individual Internet-Draft,
-[draft-chueayen-attestation-receipts](https://datatracker.ietf.org/doc/draft-chueayen-attestation-receipts/)
-(revision -05, October 2026). It is a draft, not a standard.
-
-## Try it in one line
-
-```bash
-npx aqta-verify-receipt receipt.json --key <issuer key> --pretty
-pipx run aqta-verify-receipt receipt.json --key <issuer key> --pretty
-```
-
-Both commands run the latest published verifiers (1.5.1) and print the same card. The
-key is required: the verifier checks a receipt against a key you pin, never
-one it guesses. To try it on a public sample receipt signed with the current
-production key:
+## Verify a sample receipt
 
 ```bash
 curl -sO https://app.aqta.ai/samples/sample-receipt.json
@@ -41,42 +29,84 @@ npx aqta-verify-receipt sample-receipt.json \
   --key 9Y3Eiq6V8QjRDUM5nPqSwKIOPQaoEU4SbagfYFdvWa4 --pretty
 ```
 
+```console
+✓ valid  ALLOWED  520a…853a94  pinned issuer key
+```
+
+The Python verifier takes the same arguments: `pip install aqta-verify-receipt`,
+then `aqta-verify-receipt sample-receipt.json --key ...`. The key is required:
+the verifier checks a receipt against a key you pin, never one it guesses. The
+key above is the current production key, also served at
+[`/v1/attestation/public-key`](https://api.aqta.ai/v1/attestation/public-key).
+
 <img src="./docs/images/verify-receipt-pretty-valid.png" alt="Terminal output of aqta-verify-receipt --pretty on the sample receipt: valid, decision ALLOWED, issuer key pinned, with what the check proves and what it does not" width="600" />
 
-Change `"outcome"` to `"BLOCKED"` and run it again. The signature no longer
-matches and the card says so:
+### Change the outcome, check again
+
+Change `"outcome"` from `"ALLOWED"` to `"BLOCKED"` and run the same check on
+the edited copy. The signature no longer matches and the verifier says so:
+
+```bash
+sed 's/"ALLOWED"/"BLOCKED"/' sample-receipt.json > changed.json
+npx aqta-verify-receipt changed.json \
+  --key 9Y3Eiq6V8QjRDUM5nPqSwKIOPQaoEU4SbagfYFdvWa4 --pretty
+```
+
+```console
+✕ invalid  signature check failed  520a…853a94
+```
 
 <img src="./docs/images/verify-receipt-pretty-invalid.png" alt="Terminal output of aqta-verify-receipt --pretty on the altered receipt: invalid, signature check failed" width="600" />
 
-## What this is
+## Two stable formats
 
 Two record formats in one family, signed by the same key and checked by the
-same verifiers:
+same verifiers. Each records a decision made by the gateway:
 
 | Format | Answers | Fields |
 |---|---|---|
 | [**ATTESTATION-v1**](./spec/ATTESTATION-v1.md) | What did the gateway decide about this model call? | 12 |
-| [**ACTION-v1**](./spec/ACTION-v1.md) | What was this agent allowed to do? | 13 |
+| [**ACTION-v1**](./spec/ACTION-v1.md) | What did the gateway decide about this proposed agent action? | 13 |
 
 `ACTION-v1` covers agent tool actions: a declared tool call authorised or
 refused under policy before it runs, bound to the session's registered
 intent, with the arguments hashed canonically. A refusal is a record in its
 own right. It is a **sibling format, not a new version**: the v1 receipt
 envelope is untouched and every existing receipt verifies exactly as before.
-Profile selection is always explicit, never guessed from field shape:
+Profile selection is always explicit, never guessed from field shape. A public
+sample action record, a refused payment, checks the same way:
 
 ```bash
-npx aqta-verify-receipt record.json --profile action-1 --key <key>
+curl -sO https://app.aqta.ai/samples/sample-action.json
+npx aqta-verify-receipt sample-action.json --profile action-1 \
+  --key 9Y3Eiq6V8QjRDUM5nPqSwKIOPQaoEU4SbagfYFdvWa4
+# ✓ valid  BLOCKED  05e9…e4942c  pinned issuer key, profile ACTION-v1
 ```
 
-**Draft: GRANT-v1, USE-v1 and the `chain` profile (1.3.0).** A GRANT-v1 record
-is a designated approver's signed approval for a bounded number of uses of an
+This repo is the **formats**, two **reference verifiers** (Python and
+TypeScript), stand-alone **reference issuers**, and the **test vectors** both
+verifiers must agree on. It is not the managed Seal gateway
+([app.aqta.ai](https://app.aqta.ai)).
+
+A valid signature proves what the gateway *said*, not what the provider's
+compute *did*. Details: [WHAT-RECEIPTS-PROVE.md](./WHAT-RECEIPTS-PROVE.md),
+[THREAT-MODEL.md](./THREAT-MODEL.md).
+
+The formats are written up for the IETF as an individual Internet-Draft,
+[draft-chueayen-attestation-receipts](https://datatracker.ietf.org/doc/draft-chueayen-attestation-receipts/).
+It is a draft, not a standard.
+
+## Draft profiles
+
+These build on the stable formats. Both specifications are **drafts and not
+frozen**: their wire formats may change. Each needs an explicit opt-in.
+
+**GRANT-v1, USE-v1 and the `chain` profile.** A GRANT-v1 record is a
+designated approver's signed approval for a bounded number of uses of an
 action; a USE-v1 record is the boundary's signed statement that one action
 consumed use *i* of *N*. The `chain` profile checks a bundle of grants, uses
 and the ACTION-v1 records they authorised together, and returns `PASS`,
-`FAIL` or `INCOMPLETE`. Missing evidence is `INCOMPLETE`, never `PASS`. Both
-specifications are **drafts and not frozen**: their wire formats may change.
-Opt in explicitly:
+`FAIL` or `INCOMPLETE`. Missing evidence is `INCOMPLETE`, never `PASS`.
 
 ```bash
 npx aqta-verify-receipt bundle.json --profile chain --key <issuer key> --approver-keys <k1,k2>
@@ -87,12 +117,12 @@ Specifications: [spec/GRANT-v1.md](./spec/GRANT-v1.md),
 [spec/USE-v1.md](./spec/USE-v1.md). Vectors:
 [test-vectors/chain/](./test-vectors/chain/).
 
-**Draft: PQ-RECORD-v1 and the `pq-record` profile (1.5.0).** A detached
-companion carries an ML-DSA-65 or ML-DSA-87 signature (FIPS 204) over SHA-256
-of a receipt's or action record's canonical JSON, Ed25519 signature included,
-so the record is unchanged. Under the profile both signatures must verify; a
-missing companion is `INVALID` unless `--allow-classical` is passed. The
-companion adds to Ed25519 verification and never replaces it. Draft, not frozen:
+**PQ-RECORD-v1 and the `pq-record` profile.** A detached companion carries an
+ML-DSA-65 or ML-DSA-87 signature (FIPS 204) over SHA-256 of a receipt's or
+action record's canonical JSON, Ed25519 signature included, so the record is
+unchanged. Under the profile both signatures must verify; a missing companion
+is `INVALID` unless `--allow-classical` is passed. The companion adds to
+Ed25519 verification and never replaces it.
 
 ```bash
 npx aqta-verify-receipt record.json --profile pq-record --key <Ed25519 key> \
@@ -103,16 +133,6 @@ npx aqta-verify-receipt record.json --profile pq-record --key <Ed25519 key> \
 
 Specification: [spec/PQ-RECORD-v1.md](./spec/PQ-RECORD-v1.md). Vectors:
 [test-vectors/pq-record/](./test-vectors/pq-record/).
-
-Anyone with the issuer's published public key can verify either offline.
-
-This repo is the **formats**, two **reference verifiers**, stand-alone
-**reference issuers**, and **67 test vectors**. It is not the managed Seal
-gateway ([app.aqta.ai](https://app.aqta.ai)).
-
-A valid signature proves what the gateway *said*, not what the provider's
-compute *did*. Details: [WHAT-RECEIPTS-PROVE.md](./WHAT-RECEIPTS-PROVE.md),
-[THREAT-MODEL.md](./THREAT-MODEL.md).
 
 ## Verify (pin the key)
 
