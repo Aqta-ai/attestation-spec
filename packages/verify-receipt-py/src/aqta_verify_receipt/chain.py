@@ -299,6 +299,34 @@ def _ckey(grant: Mapping, org_id: str) -> str:
 # --- The chain (spec/USE-v1.md section 9.3) --------------------------------------------------------------------
 
 
+_MAX_EXACT_INT = 2**53 - 1
+
+
+def _has_inexact_integer(v: Any) -> bool:
+    """True when a value holds an integer-valued number above 2**53 - 1.
+
+    JSON numbers are binary64 (spec 6), so 9007199254740992 and
+    9007199254740993 are one number and hash to one args_hash. A system that
+    executes the action may keep the digits apart, so arguments carrying such
+    a number cannot be bound exactly; exact values that large travel as
+    strings. Python keeps the digits JavaScript rounds away, so the bound is
+    applied to the value both would see: an int above the bound, or a float
+    that is integer-valued and above it (Number.isInteger and not
+    Number.isSafeInteger in the TypeScript verifier).
+    """
+    if isinstance(v, bool):
+        return False
+    if isinstance(v, int):
+        return abs(v) > _MAX_EXACT_INT
+    if isinstance(v, float):
+        return v.is_integer() and abs(v) > _MAX_EXACT_INT
+    if isinstance(v, Mapping):
+        return any(_has_inexact_integer(x) for x in v.values())
+    if isinstance(v, (list, tuple)):
+        return any(_has_inexact_integer(x) for x in v)
+    return False
+
+
 def verify_chain(
     bundle: Any,
     *,
@@ -366,6 +394,8 @@ def _verify_chain(bundle, pinned, approver_keys) -> ChainResult:
             h = hashlib.sha256(_canonical_bytes(a["args"])).hexdigest()
         except (ValueError, TypeError, OverflowError, UnicodeEncodeError):
             fail(f"actions[{i}].args is not canonicalisable")
+        if _has_inexact_integer(a["args"]):
+            fail(f"actions[{i}].args hold an integer outside the exact range")
         if h != a["record"]["args_hash"]:
             fail(f"actions[{i}].args do not match the record's args_hash")
         aid = a["record"]["action_id"]

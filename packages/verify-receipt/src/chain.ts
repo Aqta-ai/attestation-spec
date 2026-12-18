@@ -74,6 +74,25 @@ function canonicalBytes(o: Obj): Uint8Array {
   return new TextEncoder().encode(canonicalValue(o));
 }
 
+/**
+ * True when a value holds an integer-valued number outside the exactly
+ * representable range (magnitude above 2**53 - 1).
+ *
+ * JSON numbers are binary64 (spec 6), so 9007199254740992 and
+ * 9007199254740993 are one number and hash to one args_hash. A system that
+ * executes the action may keep the digits apart, so arguments carrying such
+ * a number cannot be bound exactly; exact values that large travel as
+ * strings. Checked on the parsed value: JSON.parse has already rounded, and
+ * the rounded value is itself outside the safe range, so both spellings are
+ * refused here and in the Python verifier alike.
+ */
+function hasInexactInteger(v: unknown): boolean {
+  if (typeof v === 'number') return Number.isInteger(v) && !Number.isSafeInteger(v);
+  if (Array.isArray(v)) return v.some(hasInexactInteger);
+  if (isObject(v)) return Object.keys(v).some((k) => hasInexactInteger(v[k]));
+  return false;
+}
+
 function withoutSignature(o: Obj): Obj {
   const p: Obj = { ...o };
   delete p.signature;
@@ -351,6 +370,7 @@ function verifyChainInner(bundle: unknown, options: ChainOptions): ChainResult {
     } catch {
       fail(`actions[${i}].args is not canonicalisable`);
     }
+    if (hasInexactInteger(item.args)) fail(`actions[${i}].args hold an integer outside the exact range`);
     const rec = item.record as Obj;
     if (h !== rec.args_hash) fail(`actions[${i}].args do not match the record's args_hash`);
     const aid = rec.action_id as string;

@@ -9,6 +9,19 @@ own versioning contract described in [CONFORMANCE.md](./CONFORMANCE.md).
 
 ## [Unreleased]
 
+### Changed, chain profile (DRAFT), not yet released
+
+- **Arguments holding a whole number beyond 2^53 - 1 are refused** by `--profile chain` in both verifiers,
+  with one reason: `actions[i].args hold an integer outside the exact range`. JSON numbers are binary64
+  (spec section 6), so `9007199254740992` and `9007199254740993` are one number and one `args_hash`; a
+  record cannot bind such a value exactly, and exact values that large travel as strings. The reference
+  boundary has refused them at intake since 12 Nov 2026; this makes the verifiers say so too. The check
+  covers a number written with a decimal point or an exponent (`1e21`). The canonical form, ATTESTATION-v1
+  and ACTION-v1 verification are unchanged, so every record that verified before still verifies. Acceptance
+  change for the draft chain profile only: a bundle whose args carry such a number moved from PASS to FAIL.
+  Vectors: chain `fail/054` to `056`, `pass/011` and `012`; the chain interop sweep is clean. Reported by an
+  outside review of draft revision 06 on 19 Dec 2026.
+
 ### Proposed, not in 1.4.4 or 1.5.0
 
 - **Type-check `attestation_id`, `trace_id`, `org_id` and `model` as strings** (spec section 4 types

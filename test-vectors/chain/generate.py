@@ -387,6 +387,28 @@ def build() -> None:
     add("fail", "053-approver-set-non-canonical", "The relying party's approver set names a designated key in a "
         "non-canonical spelling.", honest, approver_keys=[_flip_final(APPROVERS[0]), APPROVERS[1]])
 
+    # ---- exact integers in args (19 Dec 2026) -------------------------------------------------------------------
+    # JSON numbers are binary64, so 9007199254740992 and 9007199254740993 are one number and one args_hash. A
+    # bundle whose args carry an integer above 2**53 - 1 is refused; the same value as a string binds exactly.
+    GX = grant(grant_id="g-ledger-3", max_uses="3", scope_resource="", scope_tool="reports.send",
+               not_after="2026-10-20T18:00:00+00:00")
+
+    def ledger(n, value):
+        act = action(n, {"report": "R-1", "ledger_id": value}, GX, tool="reports.send",
+                     ts="2026-10-20T11:01:00+00:00")
+        return bundle([GX], [use(n, GX, act, "1", ts="2026-10-20T11:00:59+00:00")], [act])
+
+    add("pass", "011-large-id-as-string", "An id above 2**53 carried as a string binds exactly.",
+        ledger(0x41, "9007199254740993"))
+    add("pass", "012-largest-exact-integer", "2**53 - 1 is the largest integer a number can carry exactly.",
+        ledger(0x42, 9007199254740991))
+    add("fail", "054-args-integer-above-exact-range", "args carry 9007199254740993 as a number: it hashes like "
+        "9007199254740992, so the record cannot bind it.", ledger(0x43, 9007199254740993))
+    add("fail", "055-args-integer-at-two-to-the-53", "args carry 9007199254740992 as a number, the value its "
+        "neighbour rounds to.", ledger(0x44, 9007199254740992))
+    add("fail", "056-args-integer-in-exponent-form", "args carry 1e21 as a number: integer-valued and far outside "
+        "the exact range.", ledger(0x45, 1e21))
+
     # ---- INCOMPLETE ---------------------------------------------------------------------------------------------
     add("incomplete", "001-no-approver-set", "A4: the honest bundle, with no approver set supplied by the relying "
         "party.", honest, approver_keys=None)

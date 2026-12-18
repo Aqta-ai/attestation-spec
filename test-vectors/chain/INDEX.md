@@ -18,6 +18,8 @@ Designated approver keys (the default `approver_keys`): `e0ULYEtW1O_YoBjZmw06NJZ
 | pass/008-require-args-utf16-order | require_args holds a non-BMP and a private-use name in UTF-16 code-unit order, the order a code-point sort reverses. |
 | pass/009-blocked-only-no-approver-set | Only refusals: nothing was authorised, so no approver set is needed. |
 | pass/010-use-at-not-after-other-offset | The use is recorded at exactly not_after, written in another offset with nine fractional zeros: the same instant, so inside the window. |
+| pass/011-large-id-as-string | An id above 2**53 carried as a string binds exactly. |
+| pass/012-largest-exact-integer | 2**53 - 1 is the largest integer a number can carry exactly. |
 | fail/001-action-amount-changed | A1: the disclosed amount differs from what the action record's args_hash commits to. |
 | fail/002-action-payee-changed | A1: the disclosed payee IBAN differs. |
 | fail/003-grant-key-swapped | A2: the grant's public_key is swapped for another designated approver's key; the signature no longer verifies. |
@@ -71,6 +73,9 @@ Designated approver keys (the default `approver_keys`): `e0ULYEtW1O_YoBjZmw06NJZ
 | fail/051-use-approver-key-non-canonical | The USE's approver_public_key is a non-canonical spelling of the grant's key, signed by the issuer. |
 | fail/052-action-signature-non-canonical | Genuine ACTION signature with an unused bit of its final character set. |
 | fail/053-approver-set-non-canonical | The relying party's approver set names a designated key in a non-canonical spelling. |
+| fail/054-args-integer-above-exact-range | args carry 9007199254740993 as a number: it hashes like 9007199254740992, so the record cannot bind it. |
+| fail/055-args-integer-at-two-to-the-53 | args carry 9007199254740992 as a number, the value its neighbour rounds to. |
+| fail/056-args-integer-in-exponent-form | args carry 1e21 as a number: integer-valued and far outside the exact range. |
 | incomplete/001-no-approver-set | A4: the honest bundle, with no approver set supplied by the relying party. |
 | incomplete/002-grant-missing | A9: the grant is not in the bundle. |
 | incomplete/003-use-missing | A10: an ALLOWED action consumed a counted grant and its USE is not in the bundle. |
