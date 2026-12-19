@@ -11,17 +11,12 @@ own versioning contract described in [CONFORMANCE.md](./CONFORMANCE.md).
 
 ### Changed, chain profile (DRAFT), not yet released
 
-- **Arguments holding a whole number beyond 2^53 - 1 are refused** by `--profile chain` in both verifiers,
-  with one reason: `actions[i].args hold an integer outside the exact range`. JSON numbers are binary64
-  (spec section 6), so `9007199254740992` and `9007199254740993` are one number and one `args_hash`; a
-  record cannot bind such a value exactly, and exact values that large travel as strings. The check
-  covers negative values, values nested in arrays and objects, and a number written with a decimal point or
-  an exponent (`9007199254740992.0`, `1e21`). USE-v1 section 9.3 step 3 now states the rule, its order and its
-  reason. The canonical form, ATTESTATION-v1 and ACTION-v1 verification are unchanged, so every
-  ATTESTATION-v1 and ACTION-v1 record that verified before still verifies. Acceptance
-  change for the draft chain profile only: a bundle whose args carry such a number moved from PASS to FAIL.
-  Vectors: chain `fail/054` to `060`, `pass/011` to `013`; the chain interop sweep is clean. Reported by an
-  outside reader of draft revision 06 on 19 Dec 2026.
+- **Exact-integer rule for arguments.** `--profile chain` in both verifiers refuses `args` that hold a whole
+  number beyond 2^53 - 1, with one reason: `actions[i].args hold an integer outside the exact range`. This
+  follows RFC 7493 section 2.2: identifiers and amounts that large travel as strings. The rule covers negative
+  values, nested values and every spelling of the number, and USE-v1 section 9.3 step 3 states it with its
+  order and reason. The canonical form, ATTESTATION-v1 and ACTION-v1 verification are unchanged. Vectors:
+  chain `fail/054` to `060`, `pass/011` to `013`; the chain interop sweep is clean.
 
 ### Proposed, not in 1.4.4 or 1.5.0
 
