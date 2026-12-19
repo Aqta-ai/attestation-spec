@@ -20,6 +20,7 @@ Designated approver keys (the default `approver_keys`): `e0ULYEtW1O_YoBjZmw06NJZ
 | pass/010-use-at-not-after-other-offset | The use is recorded at exactly not_after, written in another offset with nine fractional zeros: the same instant, so inside the window. |
 | pass/011-large-id-as-string | An id above 2**53 carried as a string binds exactly. |
 | pass/012-largest-exact-integer | 2**53 - 1 is the largest integer a number can carry exactly. |
+| pass/013-largest-exact-integer-with-decimal-point | 9007199254740991.0 is the same number as 9007199254740991 and is exact. |
 | fail/001-action-amount-changed | A1: the disclosed amount differs from what the action record's args_hash commits to. |
 | fail/002-action-payee-changed | A1: the disclosed payee IBAN differs. |
 | fail/003-grant-key-swapped | A2: the grant's public_key is swapped for another designated approver's key; the signature no longer verifies. |
@@ -76,6 +77,10 @@ Designated approver keys (the default `approver_keys`): `e0ULYEtW1O_YoBjZmw06NJZ
 | fail/054-args-integer-above-exact-range | args carry 9007199254740993 as a number: it hashes like 9007199254740992, so the record cannot bind it. |
 | fail/055-args-integer-at-two-to-the-53 | args carry 9007199254740992 as a number, the value its neighbour rounds to. |
 | fail/056-args-integer-in-exponent-form | args carry 1e21 as a number: integer-valued and far outside the exact range. |
+| fail/057-args-negative-integer-below-exact-range | args carry -9007199254740992 as a number: the rule is on magnitude. |
+| fail/058-args-integer-nested-in-array | The out-of-range integer sits inside an array. |
+| fail/059-args-integer-nested-in-object | The out-of-range integer sits inside a nested object. |
+| fail/060-args-integer-with-decimal-point | args carry 9007199254740992.0: a decimal point does not make the value exact. |
 | incomplete/001-no-approver-set | A4: the honest bundle, with no approver set supplied by the relying party. |
 | incomplete/002-grant-missing | A9: the grant is not in the bundle. |
 | incomplete/003-use-missing | A10: an ALLOWED action consumed a counted grant and its USE is not in the bundle. |

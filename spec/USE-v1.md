@@ -146,8 +146,12 @@ result. Indices refer to array positions.
 2. **Bundle.** An object with members `v`, `grants`, `uses`, `actions` (checked present in that order) and no
    other; `v` is the string `"chain-1"`; the other three are arrays.
 3. **Actions**, each: an object with exactly `record` and `args`; `args` is an object; `record` verifies under
-   ACTION-v1 with the pinned issuer key; `args` canonicalises and its SHA-256 equals `record.args_hash`. No two
-   actions share an `action_id`.
+   ACTION-v1 with the pinned issuer key; `args` canonicalises; no number anywhere in `args`, at any depth, is
+   integer-valued with magnitude above 2^53 - 1 once read as binary64 (reason `actions[i].args hold an integer
+   outside the exact range`); the SHA-256 of the canonical `args` equals `record.args_hash`. These are checked
+   in that order. JSON numbers are binary64, so two such integers can share one canonical form and one hash
+   (RFC 7493 section 2.2); an identifier or amount that large travels as a string. No two actions share an
+   `action_id`.
 4. **Grants**, each: verifies under GRANT-v1 section 7.1. No two grants have the same grant hash.
 5. **Uses**, each: verifies under section 7 with the pinned issuer key. No two share a `use_id`.
 6. **Conflicts.** No two USE records share (`consumption_key`, `use_index`). No two USE records name one
@@ -193,3 +197,5 @@ the same verdict and the same reason on every vector; `scripts/chain-interop-swe
 ## 11. Change Log
 
 - 2026-10-21: first draft.
+- 2026-12-19: section 9.3 step 3 refuses `args` holding an integer-valued number beyond 2^53 - 1, with its
+  order and reason string. Not yet released.

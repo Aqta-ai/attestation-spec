@@ -408,6 +408,16 @@ def build() -> None:
         "neighbour rounds to.", ledger(0x44, 9007199254740992))
     add("fail", "056-args-integer-in-exponent-form", "args carry 1e21 as a number: integer-valued and far outside "
         "the exact range.", ledger(0x45, 1e21))
+    add("fail", "057-args-negative-integer-below-exact-range", "args carry -9007199254740992 as a number: the "
+        "rule is on magnitude.", ledger(0x46, -9007199254740992))
+    add("fail", "058-args-integer-nested-in-array", "The out-of-range integer sits inside an array.",
+        ledger(0x47, ["a", 9007199254740993]))
+    add("fail", "059-args-integer-nested-in-object", "The out-of-range integer sits inside a nested object.",
+        ledger(0x48, {"shard": {"id": 9007199254740993}}))
+    add("fail", "060-args-integer-with-decimal-point", "args carry 9007199254740992.0: a decimal point does not "
+        "make the value exact.", ledger(0x49, 9007199254740992.0))
+    add("pass", "013-largest-exact-integer-with-decimal-point", "9007199254740991.0 is the same number as "
+        "9007199254740991 and is exact.", ledger(0x4a, 9007199254740991.0))
 
     # ---- INCOMPLETE ---------------------------------------------------------------------------------------------
     add("incomplete", "001-no-approver-set", "A4: the honest bundle, with no approver set supplied by the relying "

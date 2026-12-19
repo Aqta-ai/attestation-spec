@@ -1,0 +1,73 @@
+{
+  "approver_keys": [
+    "e0ULYEtW1O_YoBjZmw06NJZ0J4rHevjpHlkISHXyjZ4",
+    "LMd_9TWEG2BaIkOkQnnzR3LABqEnR28-I0lHDRbdfco"
+  ],
+  "bundle": {
+    "actions": [
+      {
+        "args": {
+          "aqta_grant_hash": "2da016494be4912a4068491c8d60b080450c9c8e4014c8aada9745e5e9e4cae3",
+          "aqta_grant_id": "g-ledger-3",
+          "ledger_id": -9007199254740992,
+          "report": "R-1"
+        },
+        "record": {
+          "action_id": "00000000-0000-4000-8000-000000000046",
+          "agent": "agent",
+          "args_hash": "0d1c121007288db3c48a1bca99a10291766e756ec0c67c0f47f2eed4d5ca9043",
+          "intent_hash": "",
+          "org_id": "org-vector",
+          "outcome": "ALLOWED",
+          "policy_applied": [
+            "require_grant"
+          ],
+          "public_key": "VZh1DjZPXa6voCmlv7MU7APjSr-HFxrG2WSqDm-eBGE",
+          "session_id": "",
+          "signature": "hSuyeNDU5fyiXHND-V7JQWdN_-Ck_ugIjn7hGP63np2W9w0iCuNUqZ8U94C4UUisCdb8SSPIdwJDf_x1kWGcDg",
+          "timestamp": "2026-10-20T11:01:00+00:00",
+          "tool": "reports.send",
+          "v": "action-1"
+        }
+      }
+    ],
+    "grants": [
+      {
+        "approver": "finance-controller",
+        "grant_id": "g-ledger-3",
+        "intent_ref": "",
+        "max_uses": "3",
+        "not_after": "2026-10-20T18:00:00+00:00",
+        "not_before": "",
+        "org_id": "org-vector",
+        "public_key": "e0ULYEtW1O_YoBjZmw06NJZ0J4rHevjpHlkISHXyjZ4",
+        "require_args": [],
+        "scope_environment": "",
+        "scope_resource": "",
+        "scope_tool": "reports.send",
+        "signature": "P3hSnBgAClXu8HmBJ3w75wUzmIDu1TbZKYLN2I6IYB3Oq41Rzj_3Lq8O_pTDVj8VnIYeDGWp7PRDNDZ742AnAg",
+        "signing_mode": "approver-signed",
+        "v": "grant-1"
+      }
+    ],
+    "uses": [
+      {
+        "action_id": "00000000-0000-4000-8000-000000000046",
+        "approver_public_key": "e0ULYEtW1O_YoBjZmw06NJZ0J4rHevjpHlkISHXyjZ4",
+        "args_hash": "0d1c121007288db3c48a1bca99a10291766e756ec0c67c0f47f2eed4d5ca9043",
+        "consumption_key": "org:org-vector|grant:g-ledger-3",
+        "grant_hash": "2da016494be4912a4068491c8d60b080450c9c8e4014c8aada9745e5e9e4cae3",
+        "grant_id": "g-ledger-3",
+        "max_uses": "3",
+        "org_id": "org-vector",
+        "public_key": "VZh1DjZPXa6voCmlv7MU7APjSr-HFxrG2WSqDm-eBGE",
+        "signature": "aVFjhFC0M3rcYMA7EhhDGU0MtUP_ku2fR6OiYqaSLH4xq9EMrS46e_7scIX4YdCTSZraTjSjbErs_OyYTtjPDg",
+        "timestamp": "2026-10-20T11:00:59+00:00",
+        "use_id": "00000000-0000-4000-9000-000000000046",
+        "use_index": "1",
+        "v": "use-1"
+      }
+    ],
+    "v": "chain-1"
+  }
+}
