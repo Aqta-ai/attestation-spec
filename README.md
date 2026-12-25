@@ -1,6 +1,7 @@
-<p align="center">
-  <img src="https://aqta.ai/brand/seal-mark-512.png" alt="Seal" width="96" height="96" />
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/attestation-spec-dark.png">
+  <img src="./docs/images/attestation-spec-light.png" width="100%" alt="Attestation spec. Signed records of AI agent decisions that anyone can check offline. A signed record with a tick.">
+</picture>
 
 # Seal signed decision records
 
