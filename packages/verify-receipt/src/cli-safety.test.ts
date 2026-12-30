@@ -1,8 +1,8 @@
 /**
  * What the CLIs print from a record. Member names, the outcome, the version
  * and the id are the record's own text; none of it may reach a terminal as a
- * control, C1 or bidirectional formatting character (red-team finding,
- * 5 December 2026). The Python suite has the same tests (test_cli_safety.py),
+ * control, C1 or bidirectional formatting character.
+ * The Python suite has the same tests (test_cli_safety.py),
  * and scripts/bytes-interop-sweep.mjs checks both CLIs over every byte vector.
  */
 import { test } from 'node:test';

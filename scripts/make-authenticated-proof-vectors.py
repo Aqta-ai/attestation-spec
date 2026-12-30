@@ -4,8 +4,7 @@ aqta-verify-proof reports them, against signed heads and the record.
 A proof document is not signed. Until 1.4.4 the CLI printed "valid inclusion
 proof" for a proof checked only against the root carried in that same
 document, so a self-consistent proof for a leaf the log never held passed, and
-a signature in the document was never checked (red-team finding, 5 December
-2026). These vectors pin the rule that replaced it, in both implementations:
+a signature in the document was never checked. These vectors pin the rule that replaced it, in both implementations:
 VALID needs a signed head at the proof's size verified under the pinned key
 and, for inclusion, a leaf bound to the record or a leaf hash; missing evidence
 is UNAUTHENTICATED; contradicting evidence is INVALID.
@@ -18,7 +17,7 @@ Synthetic heads are signed with the throwaway key of make-adversary-vectors.py
 conformance vectors valid/001-allowed.json (ATTESTATION-v1) and
 action/valid/001-allowed.json (ACTION-v1), hashed here from the entry formats
 written out below, independently of the verifier under test. Two vectors use
-the live public head of 3 December 2026 and the red team's forged proofs
+the live public head of 3 December 2026 and forged proofs
 against it.
 
 Before writing, every vector is checked with the Python verifier and must give
@@ -125,7 +124,7 @@ def main():
     h4 = head(leaves[:4], "2026-12-05T08:00:00Z")
     p0, p1, p5 = inclusion(leaves, 0), inclusion(leaves, 1), inclusion(leaves, 5)
 
-    # A forged proof as the red team built it: a leaf the log never held, its
+    # A forged proof: a leaf the log never held, its
     # own audit path, and the root those produce. Self-consistent, unsigned.
     fake_leaves = list(leaves)
     fake_leaves[5] = leaf_hash(b"a record the log never held")
@@ -151,7 +150,7 @@ def main():
           "inclusion", p0, "unauthenticated", "root not authenticated: no signed head at tree size 7",
           heads=[h4], record=receipt)
     write("inclusion-forged-root.json",
-          "the red team's forgery: a self-consistent proof for a leaf the log never held. A signed head at the same "
+          "a forgery: a self-consistent proof for a leaf the log never held. A signed head at the same "
           "size has a different root",
           "inclusion", forged, "invalid",
           "the signed head at tree size 7 has a different root: this proof does not match the signed log",
@@ -201,12 +200,12 @@ def main():
           "the signed head at tree size 4 has a different root: this proof does not match the signed log",
           heads=[other4, h7])
 
-    # The red team's proofs against the live public head of 3 December 2026.
+    # Forged proofs against the live public head of 3 December 2026.
     live = json.loads((HERE / "fixtures" / "live-sth-2026-12-03.json").read_text())
-    fake = json.loads((HERE / "fixtures" / "redteam-forged-proof-2026-12-03.json").read_text())
+    fake = json.loads((HERE / "fixtures" / "forged-proof-2026-12-03.json").read_text())
     live_key = live["public_key"]
     write("live-forged-proof.json",
-          "the red team's forged proof (leaf 206 of 6724, a root of its own) against the live signed head at 6724",
+          "a forged proof (leaf 206 of 6724, a root of its own) against the live signed head at 6724",
           "inclusion", fake, "invalid",
           "the signed head at tree size 6724 has a different root: this proof does not match the signed log",
           heads=[live], key=live_key, leaf_hash=fake["leaf_hash"])

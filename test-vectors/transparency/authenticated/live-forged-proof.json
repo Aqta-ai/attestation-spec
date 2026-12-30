@@ -1,5 +1,5 @@
 {
-  "_note": "the red team's forged proof (leaf 206 of 6724, a root of its own) against the live signed head at 6724",
+  "_note": "a forged proof (leaf 206 of 6724, a root of its own) against the live signed head at 6724",
   "expect": {
     "reason": "the signed head at tree size 6724 has a different root: this proof does not match the signed log",
     "status": "invalid"

@@ -3,7 +3,7 @@ The `witnessed` profile (spec/WITNESS-v1.md section 7) and WITNESS-v1
 (spec/WITNESS-v1.md). DRAFT: not frozen.
 
 Backdating (ISSUER-ADVERSARY A3) needs a clock the issuer does not control.
-A witness fetches the public log head every hour and a time authority stamps
+A witness fetches the public log head on a schedule and a time authority stamps
 it; a record whose claimed time is more than the stated tolerance before the
 witnessed time of a head that does not contain it was logged late by more
 than the tolerance, so its claimed time is not believable. Absence from an

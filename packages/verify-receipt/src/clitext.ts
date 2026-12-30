@@ -6,7 +6,7 @@
  * through the one-line result or a stderr message. A record that put ESC,
  * carriage return or a bidirectional override in one of those strings could
  * move the cursor, recolour the line or reorder it, and print "valid" over a
- * rejected record (red-team finding, 5 December 2026). Every record-derived
+ * rejected record. Every record-derived
  * string goes through termText before it is printed. The Python CLIs apply the
  * identical rule (aqta_verify_receipt/_clitext.py).
  */

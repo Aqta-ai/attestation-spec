@@ -28,7 +28,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 # reference implementations, so a record missing several fields gets the same
 # reason from both. Iterating the frozenset below named whichever missing field
 # the hash seed put first, which changed from run to run and disagreed with the
-# TypeScript verifier (red-team finding, 5 December 2026).
+# TypeScript verifier.
 REQUIRED_FIELD_ORDER = (
     "v",
     "attestation_id",
@@ -130,8 +130,7 @@ def _canonical_scalar(sig: bytes) -> bool:
     """RFC 8032 5.1.7: the signature scalar S (the last 32 bytes, little-endian)
     must lie in [0, L). The TypeScript verifier names this reason; the
     cryptography library refused the same signature as a plain signature
-    failure, so the two disagreed on the reason for S+L (red-team finding,
-    5 December 2026). Checked before the signature, with the same wording."""
+    failure, so the two disagreed on the reason for S+L. Checked before the signature, with the same wording."""
     return int.from_bytes(sig[32:64], "little") < _ED25519_L
 
 
@@ -624,7 +623,7 @@ def verify_receipt(
     # decimal point, so "v": 1.0 and "v": 1e0 carry the same signed bytes as
     # "v": 1. JSON.parse already made them 1 and the TypeScript verifier
     # accepted them; this one said "unsupported version: 1.0" for the same
-    # genuine receipt (red-team finding, 5 December 2026). Booleans, strings
+    # genuine receipt. Booleans, strings
     # and every other value are still refused.
     v = receipt["v"]
     if isinstance(v, bool) or not isinstance(v, (int, float)) or v != 1:

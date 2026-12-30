@@ -375,7 +375,7 @@ def main() -> None:
         {**odd_key, "signature": _ref._b64url_encode(odd_sig)},
     )
 
-    # 026 to 029, added 5 December 2026 (red-team review). 026 adds L to the
+    # 026 to 029. 026 adds L to the
     # scalar S of a genuine signature: both verifiers refuse it, and they used
     # to give different reasons. 027 omits several fields: the reason names the
     # first missing one in the order of spec section 4, where Python used to

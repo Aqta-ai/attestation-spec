@@ -5,8 +5,7 @@
  * the Merkle arithmetic against the roots the proof document itself carries.
  * That document is unsigned, so anyone can build a self-consistent proof for a
  * leaf the log never held, with a root of their choosing, and the arithmetic
- * passes. Until 1.4.4 the CLI printed "valid inclusion proof" for exactly that
- * (red-team finding, 5 December 2026).
+ * passes. Arithmetic alone is therefore never reported as valid.
  *
  * Here a proof is VALID only when:
  *   - the arithmetic holds;

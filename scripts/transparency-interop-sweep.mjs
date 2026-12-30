@@ -113,9 +113,7 @@ for (const bucket of ['valid', 'invalid']) {
         if (v.valid !== ts.valid) problems.push(`CLI DIVERGENCE ${bucket}/${file}: ${name}=${v.valid} library=${ts.valid}`);
       } else {
         /* A primitive vector is a proof with no signed head and no record, so
-           since 1.4.4 the CLI never calls it valid (red-team finding, 5 Dec
-           2026: it printed "valid inclusion proof" for a forgery checked only
-           against its own root). Arithmetic that holds is "unauthenticated",
+           the CLI never calls it valid. Arithmetic that holds is "unauthenticated",
            exit 3; arithmetic that fails is "invalid", exit 1. */
         const want = ts.valid ? ['unauthenticated', 3] : ['invalid', 1];
         if (v.valid || v.status !== want[0] || v.exit !== want[1]) {

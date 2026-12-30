@@ -1,5 +1,5 @@
 {
-  "_note": "the red team's forgery: a self-consistent proof for a leaf the log never held. A signed head at the same size has a different root",
+  "_note": "a forgery: a self-consistent proof for a leaf the log never held. A signed head at the same size has a different root",
   "expect": {
     "reason": "the signed head at tree size 7 has a different root: this proof does not match the signed log",
     "status": "invalid"

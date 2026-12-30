@@ -50,7 +50,7 @@ vectors = {
     "005-surrogate-in-utf8":          (plain.replace(b'"gpt-4o"', b'"gpt-4\xed\xa0\x80"'), 2, "UTF-16 surrogate D800 encoded in UTF-8, forbidden"),
     "006-invalid-byte-in-ascii-value":(plain.replace(b'"gpt-4o"', b'"gpt-4\x80"'), 2, "invalid byte where the signed value was ASCII; both must say malformed, not one invalid and one malformed"),
 }
-# 007 to 013, added 5 December 2026 (red-team review). They are UTF-8, but
+# 007 to 013. They are UTF-8, but
 # they still belong here: each is about the exact bytes. A harness that parses
 # them first turns 1.0 into 1, flattens the nesting, or never prints anything.
 assert plain.startswith(b'{"v": 1, ')

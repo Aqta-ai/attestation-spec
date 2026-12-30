@@ -11,7 +11,7 @@
 ## 1. Purpose
 
 A record's `timestamp` is the issuer's own claim. ISSUER-ADVERSARY A3 (backdating) needs a clock the issuer does not
-control. A witness fetches the public log's signed head on a schedule (hourly), and a time authority the issuer does
+control. A witness fetches the public log's signed head on a schedule, and a time authority the issuer does
 not operate stamps what the witness saw. A WITNESS-v1 statement says: **at `witnessed_at`, the public log signed by
 this key had this size and this root.**
 
@@ -25,7 +25,7 @@ order. The vector `a3-lag-is-not-backdating` (test-vectors/transparency/adversar
 
 ## 2. Relationship to the production witness, stated plainly
 
-The production witness (seal-log-witness, hourly at :17) records each head and countersigns the head file into
+The production witness (seal-log-witness, scheduled on GitHub Actions, which may run it less often than asked) records each head and countersigns the head file into
 Sigstore with keyless cosign: a Fulcio certificate naming the witness workflow, and Rekor's integrated time. Rekor
 signs with ECDSA P-256. This draft defines an Ed25519 statement as a stand-in so both reference verifiers can check
 it with what they already carry. **It does not verify real Sigstore bundles.** Binding real Rekor entries (or a

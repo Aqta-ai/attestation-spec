@@ -17,7 +17,7 @@ const PY_ENV = { ...process.env, PYTHONPATH: join(ROOT, 'packages/verify-receipt
 const manifest = JSON.parse(readFileSync(join(DIR, 'expected.json'), 'utf8'));
 const PIN = manifest.trusted_public_key;
 const code = (r) => (r.status === null ? -1 : r.status);
-// Output safety (5 December 2026, red-team review). A record's member names,
+// Output safety. A record's member names,
 // outcome, version and id reach the terminal through the one-line result and
 // stderr. Whatever the input, neither CLI may print a control character other
 // than the line feed, DEL, a C1 control, a lone surrogate or a bidirectional

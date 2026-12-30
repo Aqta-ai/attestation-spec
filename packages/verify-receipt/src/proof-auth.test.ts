@@ -1,6 +1,6 @@
 /**
- * Authenticated proofs: what aqta-verify-proof may call valid (red-team
- * finding, 5 December 2026). The vectors are shared with the Python suite and
+ * Authenticated proofs: what aqta-verify-proof may call valid.
+ * The vectors are shared with the Python suite and
  * scripts/transparency-interop-sweep.mjs, which also runs both CLIs.
  */
 import { test } from 'node:test';

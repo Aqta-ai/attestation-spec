@@ -368,7 +368,7 @@ export function verifySignedTreeHead(head: unknown, trustedPublicKey: string): P
   if (pub.length !== 32) return { valid: false, reason: 'public key length != 32 bytes' };
   // RFC 8032 5.1.7: S must lie in [0, L). tweetnacl does not check it, so a
   // head signature with L added to S verified here and failed in Python, whose
-  // library refuses it (red-team review, 5 December 2026). Same reason as a
+  // library refuses it. Same reason as a
   // failed signature, which is what the Python verifier says.
   if (!canonicalScalar(sig)) return { valid: false, reason: 'tree head signature check failed' };
   if (smallOrderPoint(pub) || smallOrderPoint(sig.subarray(0, 32))) {

@@ -151,7 +151,7 @@ elsewhere.
 
 ## [1.4.4] - 2026-12-05
 
-Fixes from a red-team review of both CLIs and both libraries. No record an honest issuer has produced
+Fixes from a security review of both CLIs and both libraries. No record an honest issuer has produced
 changes verdict. Two things now print differently: the CLIs never print a record's control characters,
 and `aqta-verify-proof` no longer calls a proof valid on the strength of the unsigned document alone.
 
@@ -189,7 +189,7 @@ and `aqta-verify-proof` no longer calls a proof valid on the strength of the uns
   and `verifyConsistencyProof` are unchanged and remain arithmetic-only. Receipt log entries are
   `0x00 || uint64be(0) || uint64be(len(payload)) || payload || utf8(signature)` (no anchor), checked
   against live entries; anchored receipts need `--leaf-hash`. Vectors:
-  `test-vectors/transparency/authenticated/` (24, including the red team's forged proofs against the
+  `test-vectors/transparency/authenticated/` (24, including forged proofs against the
   live head of 3 December 2026), held across both libraries and both CLIs by
   `scripts/transparency-interop-sweep.mjs`; generator `scripts/make-authenticated-proof-vectors.py`.
 - **A signed tree head with L added to the signature scalar verified in TypeScript** and failed in

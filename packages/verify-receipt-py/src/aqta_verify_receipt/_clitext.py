@@ -5,7 +5,7 @@ its outcome, its version and its id, all of which reach the terminal through
 the one-line result or a stderr message. A record that put ESC, carriage
 return or a bidirectional override in one of those strings could move the
 cursor, recolour the line or reorder it, and print "valid" over a rejected
-record (red-team finding, 5 December 2026). Every record-derived string goes
+record. Every record-derived string goes
 through term_text before it is printed. The TypeScript CLIs apply the
 identical rule (src/clitext.ts).
 """

@@ -295,7 +295,7 @@ def generate_invalid() -> None:
     _write(INVALID, "025-public-key-non-canonical-final-char.json",
            _resigned(0x29, public_key=_flip_final(ISSUER.public_key_b64)))
 
-    # 026 to 028, added 5 December 2026 (red-team review). 026: L added to the
+    # 026 to 028. 026: L added to the
     # signature scalar S of a genuine signature. Both verifiers refuse it; they
     # used to give different reasons (Python: "signature check failed"), so the
     # reason is now pinned. 027 and 028: two unknown members. TypeScript named

@@ -2,7 +2,7 @@
 
 Member names, the outcome, the version and the id are the record's own text;
 none of it may reach a terminal as a control, C1 or bidirectional formatting
-character (red-team finding, 5 December 2026). The TypeScript suite has the
+character. The TypeScript suite has the
 same tests (cli-safety.test.ts), and scripts/bytes-interop-sweep.mjs checks
 both CLIs over every byte vector.
 """
